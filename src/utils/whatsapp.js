@@ -55,8 +55,10 @@ export const generateWhatsAppInvoiceMessage = (sale, business = null) => {
   }
 
   // Public invoice online viewer & PDF download link
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const invoiceLink = sale._id && origin ? `\n📄 *View & Download PDF Bill Online:*\n${origin}/public/invoices/${sale._id}\n` : '';
+  const configuredPublicUrl = (import.meta.env?.VITE_PUBLIC_URL || '').trim().replace(/\/+$/, '');
+  const origin = configuredPublicUrl || (typeof window !== 'undefined' ? window.location.origin : '');
+  const publicTokenOrId = sale.publicToken || sale._id;
+  const invoiceLink = publicTokenOrId && origin ? `\n📄 *View & Download PDF Bill Online:*\n${origin}/public/invoices/${publicTokenOrId}\n` : '';
 
   const message = 
 `🧾 *INVOICE BILL - ${businessName.toUpperCase()}*
