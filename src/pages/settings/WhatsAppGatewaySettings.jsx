@@ -34,8 +34,9 @@ export const WhatsAppGatewaySettings = () => {
       return res.data;
     },
     refetchInterval: (query) => {
-      const status = query.state.data?.status;
-      if (status === 'connecting') return 4000;
+      const data = query.state.data;
+      if (data?.status === 'connecting' || data?.isReconnecting) return 4000;
+      if (data?.isConnected) return 30000;
       return false;
     },
   });
@@ -86,6 +87,8 @@ export const WhatsAppGatewaySettings = () => {
   const status = statusData?.status || 'disconnected';
   const isConnected = statusData?.isConnected || false;
   const isConnecting = statusData?.isConnecting || false;
+  const isReconnecting = statusData?.isReconnecting || false;
+  const lastError = statusData?.lastError || null;
   const qrCode = statusData?.qrCode;
   const connectedNumber = statusData?.connectedNumber;
   const autoSendEnabled = statusData?.autoSendEnabled ?? true;
@@ -172,7 +175,7 @@ export const WhatsAppGatewaySettings = () => {
               ) : isConnecting ? (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-full text-xs font-bold">
                   <span className="h-2 w-2 rounded-full bg-amber-500 animate-ping"></span>
-                  Waiting for QR Scan...
+                  {isReconnecting ? 'Reconnecting...' : 'Waiting for QR Scan...'}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-100 text-slate-600 border border-slate-200 rounded-full text-xs font-bold">
@@ -233,6 +236,12 @@ export const WhatsAppGatewaySettings = () => {
             {/* If Disconnected and No QR shown */}
             {!isConnected && !qrCode && !isConnecting && (
               <div className="text-center py-10 px-4 space-y-4 border border-dashed border-slate-200 rounded-2xl">
+                {lastError && (
+                  <div className="max-w-md mx-auto p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium text-left flex items-start gap-2">
+                    <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                    <span>{lastError}</span>
+                  </div>
+                )}
                 <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
                   <QrCode className="h-6 w-6" />
                 </div>
