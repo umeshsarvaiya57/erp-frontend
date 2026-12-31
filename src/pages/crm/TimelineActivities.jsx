@@ -3,7 +3,7 @@ import { History } from 'lucide-react';
 import { useCRM } from '../../hooks/useCRM';
 import { formatLabel } from '../../utils/formatters';
 import { Card } from '../../components/ui/Card';
-import { Loader } from '../../components/ui/Loader';
+import { PageContentSkeleton } from '../../components/ui/Skeleton';
 import { Pagination } from '../../components/ui/Pagination';
 import { Badge } from '../../components/ui/Badge';
 
@@ -15,7 +15,7 @@ export const TimelineActivities = () => {
   );
 
   if (isLoadingTimeline) {
-    return <Loader fullscreen />;
+    return <PageContentSkeleton />;
   }
 
   return (

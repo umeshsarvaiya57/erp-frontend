@@ -12,7 +12,7 @@ import { TextField } from '../../components/ui/TextField';
 import { Select } from '../../components/ui/Select';
 import { TextArea } from '../../components/ui/TextArea';
 import { Card } from '../../components/ui/Card';
-import { Loader } from '../../components/ui/Loader';
+import { PageContentSkeleton } from '../../components/ui/Skeleton';
 
 export const ProductForm = () => {
   const navigate = useNavigate();
@@ -88,7 +88,7 @@ export const ProductForm = () => {
   };
 
   if (isEdit && isProductLoading) {
-    return <Loader fullscreen />;
+    return <PageContentSkeleton />;
   }
 
   return (

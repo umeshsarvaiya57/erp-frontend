@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 import { useDashboard } from '../../hooks/useDashboard';
 import { Card } from '../../components/ui/Card';
-import { Loader } from '../../components/ui/Loader';
+import { PageContentSkeleton } from '../../components/ui/Skeleton';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Table } from '../../components/ui/Table';
@@ -43,7 +43,7 @@ export const Dashboard = () => {
   const [activeTab, setActiveTab] = useState('activities'); // 'activities' or 'sales'
 
   if (isLoading && !stats) {
-    return <Loader fullscreen />;
+    return <PageContentSkeleton />;
   }
 
   const { 

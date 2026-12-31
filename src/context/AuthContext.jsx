@@ -36,6 +36,8 @@ export const AuthProvider = ({ children }) => {
         const parsed = JSON.parse(storedUser);
         if (isValidUser(parsed)) {
           setUser(parsed);
+          // Render app shell immediately from stored session; verify silently in background
+          setLoading(false);
         } else {
           logout();
           setLoading(false);
@@ -47,7 +49,7 @@ export const AuthProvider = ({ children }) => {
         return;
       }
 
-      // Refresh live role/permissions/business status from server
+      // Refresh live role/permissions/business status silently without blocking the layout
       authApi
         .getMe()
         .then((res) => {
@@ -60,9 +62,6 @@ export const AuthProvider = ({ children }) => {
           if (active && (err?.status === 401 || err?.status === 403)) {
             logout();
           }
-        })
-        .finally(() => {
-          if (active) setLoading(false);
         });
     } else {
       if (storedUser || token) {

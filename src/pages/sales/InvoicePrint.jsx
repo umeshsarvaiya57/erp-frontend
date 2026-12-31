@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Printer, Sparkles, Receipt, FileText } from 'lucide-react';
 import { useSale } from '../../hooks/useSales';
-import { Loader } from '../../components/ui/Loader';
+import { PageContentSkeleton } from '../../components/ui/Skeleton';
 import { Button } from '../../components/ui/Button';
 import { useAuth } from '../../hooks/useAuth';
 import { WhatsAppShareModal } from '../../components/sales/WhatsAppShareModal';
@@ -62,7 +62,7 @@ export const InvoicePrint = () => {
   }, [sale, shouldPrint]);
 
   if (isLoading) {
-    return <Loader fullscreen />;
+    return <PageContentSkeleton />;
   }
 
   if (!sale) {

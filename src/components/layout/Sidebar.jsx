@@ -54,10 +54,10 @@ export const Sidebar = () => {
       items: [
         { label: 'GST Reports', path: '/gst', icon: <FileSpreadsheet className="h-4 w-4" />, permission: 'reports.view' },
         { label: 'Business Reports', path: '/reports', icon: <BarChart3 className="h-4 w-4" />, permission: 'reports.view' },
-        { label: 'Bill Format & Templates', path: '/settings/bill-format', icon: <Receipt className="h-4 w-4 text-emerald-400" />, permission: 'settings.view' },
+        { label: 'Bill Format & Templates', path: '/settings/bill-format', icon: <Receipt className="h-4 w-4 text-emerald-400" />, permission: 'settings.update', ownerOnly: true },
         { label: 'Team Members', path: '/employees', icon: <Users className="h-4 w-4" />, permission: 'employees.view' },
-        { label: 'WhatsApp Automation', path: '/settings/whatsapp', icon: <MessageSquare className="h-4 w-4 text-emerald-400" />, permission: 'settings.view' },
-        { label: 'Business Profile', path: '/settings/business', icon: <Settings className="h-4 w-4" />, permission: 'settings.view' },
+        { label: 'WhatsApp Automation', path: '/settings/whatsapp', icon: <MessageSquare className="h-4 w-4 text-emerald-400" />, permission: 'settings.update', ownerOnly: true },
+        { label: 'Business Profile', path: '/settings/business', icon: <Settings className="h-4 w-4" />, permission: 'settings.update', ownerOnly: true },
       ]
     }
   ];
@@ -82,7 +82,9 @@ export const Sidebar = () => {
       {/* Nav Menu */}
       <div className="flex-1 overflow-y-auto px-4 py-6 space-y-6">
         {menuGroups.map((group) => {
-          const allowedItems = group.items.filter(item => hasPermission(user, item.permission));
+          const allowedItems = group.items.filter(
+            (item) => (!item.ownerOnly || user?.role === 'OWNER') && hasPermission(user, item.permission)
+          );
           if (allowedItems.length === 0) return null;
 
           return (
@@ -96,7 +98,7 @@ export const Sidebar = () => {
                     key={item.path}
                     to={item.path}
                     className={({ isActive }) => `
-                      flex items-center gap-3 px-3 py-2 text-sm font-semibold rounded-xl transition-all duration-150
+                      flex items-center gap-3 px-3 py-2 text-sm font-semibold rounded-xl transition-colors duration-150
                       ${isActive 
                         ? 'bg-slate-800 text-white shadow-inner' 
                         : 'hover:bg-slate-800/40 hover:text-slate-200'

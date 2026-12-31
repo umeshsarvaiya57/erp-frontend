@@ -3,7 +3,7 @@ import { BarChart3, IndianRupee, Percent } from 'lucide-react';
 import { useReports } from '../../hooks/useReports';
 import { formatCurrency } from '../../utils/formatters';
 import { Card } from '../../components/ui/Card';
-import { Loader } from '../../components/ui/Loader';
+import { PageContentSkeleton } from '../../components/ui/Skeleton';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 
@@ -17,7 +17,7 @@ export const BusinessReports = () => {
   });
 
   if (isLoading) {
-    return <Loader fullscreen />;
+    return <PageContentSkeleton />;
   }
 
   const salesSummary = financialReport?.salesSummary || {};

@@ -32,6 +32,12 @@ const BusinessProfile = lazy(() => import('../pages/settings/BusinessProfile').t
 const WhatsAppGatewaySettings = lazy(() => import('../pages/settings/WhatsAppGatewaySettings').then((m) => ({ default: m.WhatsAppGatewaySettings || m.default })));
 const BillFormatSettings = lazy(() => import('../pages/settings/BillFormatSettings').then((m) => ({ default: m.BillFormatSettings || m.default })));
 
+const withPageSuspense = (element) => (
+  <Suspense fallback={<Loader fullscreen />}>
+    {element}
+  </Suspense>
+);
+
 const RoleAwareRedirect = () => {
   const { user, loading, isAuthenticated } = useAuth();
   if (loading) return <Loader fullscreen />;
@@ -41,83 +47,81 @@ const RoleAwareRedirect = () => {
 
 export const AppRoutes = () => {
   return (
-    <Suspense fallback={<Loader fullscreen />}>
-      <Routes>
-        {/* Public Customer Routes (No Login Required) */}
-        <Route path="/public/invoices/:id" element={<PublicInvoiceView />} />
-        <Route path="/invoices/public/:id" element={<PublicInvoiceView />} />
+    <Routes>
+      {/* Public Customer Routes (No Login Required) */}
+      <Route path="/public/invoices/:id" element={withPageSuspense(<PublicInvoiceView />)} />
+      <Route path="/invoices/public/:id" element={withPageSuspense(<PublicInvoiceView />)} />
 
-        {/* Public Guest Auth Routes */}
-        <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
-        <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
-        <Route path="/reset-password" element={<PublicRoute><ResetPassword /></PublicRoute>} />
+      {/* Public Guest Auth Routes */}
+      <Route path="/login" element={withPageSuspense(<PublicRoute><Login /></PublicRoute>)} />
+      <Route path="/forgot-password" element={withPageSuspense(<PublicRoute><ForgotPassword /></PublicRoute>)} />
+      <Route path="/reset-password" element={withPageSuspense(<PublicRoute><ResetPassword /></PublicRoute>)} />
 
-        {/* Tenant Onboarding Setup */}
-        <Route
-          path="/business/setup"
-          element={
-            <ProtectedRoute blockSuperAdmin allowedRoles={['OWNER']}>
-              <BusinessSetup />
-            </ProtectedRoute>
-          }
-        />
+      {/* Tenant Onboarding Setup */}
+      <Route
+        path="/business/setup"
+        element={withPageSuspense(
+          <ProtectedRoute blockSuperAdmin allowedRoles={['OWNER']}>
+            <BusinessSetup />
+          </ProtectedRoute>
+        )}
+      />
 
-        {/* Protected Business Workspace Routes */}
-        <Route
-          element={
-            <ProtectedRoute blockSuperAdmin>
-              <AppLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route path="/dashboard" element={<Dashboard />} />
+      {/* Protected Business Workspace Routes (Suspense lives inside AppLayout so Sidebar never blinks) */}
+      <Route
+        element={
+          <ProtectedRoute blockSuperAdmin>
+            <AppLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route path="/dashboard" element={<Dashboard />} />
 
-          {/* ERP: Products & Inventory */}
-          <Route path="/products" element={<ProtectedRoute requiredPermission="products.view"><ProductList /></ProtectedRoute>} />
-          <Route path="/products/new" element={<ProtectedRoute requiredPermission="products.create"><ProductForm /></ProtectedRoute>} />
-          <Route path="/products/:id/edit" element={<ProtectedRoute requiredPermission="products.update"><ProductForm /></ProtectedRoute>} />
-          <Route path="/categories" element={<ProtectedRoute requiredPermission="products.view"><CategoriesBrands /></ProtectedRoute>} />
-          <Route path="/inventory" element={<ProtectedRoute requiredPermission="inventory.view"><InventoryHistory /></ProtectedRoute>} />
+        {/* ERP: Products & Inventory */}
+        <Route path="/products" element={<ProtectedRoute inline requiredPermission="products.view"><ProductList /></ProtectedRoute>} />
+        <Route path="/products/new" element={<ProtectedRoute inline requiredPermission="products.create"><ProductForm /></ProtectedRoute>} />
+        <Route path="/products/:id/edit" element={<ProtectedRoute inline requiredPermission="products.update"><ProductForm /></ProtectedRoute>} />
+        <Route path="/categories" element={<ProtectedRoute inline requiredPermission="products.view"><CategoriesBrands /></ProtectedRoute>} />
+        <Route path="/inventory" element={<ProtectedRoute inline requiredPermission="inventory.view"><InventoryHistory /></ProtectedRoute>} />
 
-          {/* CRM */}
-          <Route path="/customers" element={<ProtectedRoute requiredPermission="customers.view"><CustomersSuppliers /></ProtectedRoute>} />
-          <Route path="/leads" element={<ProtectedRoute requiredPermission="crm.view"><LeadsManager /></ProtectedRoute>} />
-          <Route path="/activities" element={<ProtectedRoute requiredPermission="crm.view"><TimelineActivities /></ProtectedRoute>} />
+        {/* CRM */}
+        <Route path="/customers" element={<ProtectedRoute inline requiredPermission="customers.view"><CustomersSuppliers /></ProtectedRoute>} />
+        <Route path="/leads" element={<ProtectedRoute inline requiredPermission="crm.view"><LeadsManager /></ProtectedRoute>} />
+        <Route path="/activities" element={<ProtectedRoute inline requiredPermission="crm.view"><TimelineActivities /></ProtectedRoute>} />
 
-          {/* Sales */}
-          <Route path="/sales" element={<ProtectedRoute requiredPermission="sales.view"><SalesList /></ProtectedRoute>} />
-          <Route path="/sales/new" element={<ProtectedRoute requiredPermission="sales.create"><SalesForm /></ProtectedRoute>} />
-          <Route path="/invoices/:id" element={<ProtectedRoute requiredPermission="sales.view"><InvoicePrint /></ProtectedRoute>} />
+        {/* Sales */}
+        <Route path="/sales" element={<ProtectedRoute inline requiredPermission="sales.view"><SalesList /></ProtectedRoute>} />
+        <Route path="/sales/new" element={<ProtectedRoute inline requiredPermission="sales.create"><SalesForm /></ProtectedRoute>} />
+        <Route path="/invoices/:id" element={<ProtectedRoute inline requiredPermission="sales.view"><InvoicePrint /></ProtectedRoute>} />
 
-          {/* Purchases */}
-          <Route path="/purchases" element={<ProtectedRoute requiredPermission="purchases.view"><PurchasesList /></ProtectedRoute>} />
-          <Route path="/purchases/new" element={<ProtectedRoute requiredPermission="purchases.create"><PurchasesForm /></ProtectedRoute>} />
+        {/* Purchases */}
+        <Route path="/purchases" element={<ProtectedRoute inline requiredPermission="purchases.view"><PurchasesList /></ProtectedRoute>} />
+        <Route path="/purchases/new" element={<ProtectedRoute inline requiredPermission="purchases.create"><PurchasesForm /></ProtectedRoute>} />
 
-          {/* Finance & Reports */}
-          <Route path="/gst" element={<ProtectedRoute requiredPermission="reports.view"><BusinessReports /></ProtectedRoute>} />
-          <Route path="/reports" element={<ProtectedRoute requiredPermission="reports.view"><BusinessReports /></ProtectedRoute>} />
+        {/* Finance & Reports */}
+        <Route path="/gst" element={<ProtectedRoute inline requiredPermission="reports.view"><BusinessReports /></ProtectedRoute>} />
+        <Route path="/reports" element={<ProtectedRoute inline requiredPermission="reports.view"><BusinessReports /></ProtectedRoute>} />
 
-          {/* Management & Settings */}
-          <Route path="/employees" element={<ProtectedRoute requiredPermission="employees.view"><EmployeesManager /></ProtectedRoute>} />
-          <Route path="/settings/business" element={<ProtectedRoute allowedRoles={['OWNER']} requiredPermission="settings.update"><BusinessProfile /></ProtectedRoute>} />
-          <Route path="/settings/whatsapp" element={<ProtectedRoute allowedRoles={['OWNER']} requiredPermission="settings.update"><WhatsAppGatewaySettings /></ProtectedRoute>} />
-          <Route path="/settings/bill-format" element={<ProtectedRoute allowedRoles={['OWNER']} requiredPermission="settings.update"><BillFormatSettings /></ProtectedRoute>} />
-        </Route>
+        {/* Management & Settings */}
+        <Route path="/employees" element={<ProtectedRoute inline requiredPermission="employees.view"><EmployeesManager /></ProtectedRoute>} />
+        <Route path="/settings/business" element={<ProtectedRoute inline allowedRoles={['OWNER']} requiredPermission="settings.update"><BusinessProfile /></ProtectedRoute>} />
+        <Route path="/settings/whatsapp" element={<ProtectedRoute inline allowedRoles={['OWNER']} requiredPermission="settings.update"><WhatsAppGatewaySettings /></ProtectedRoute>} />
+        <Route path="/settings/bill-format" element={<ProtectedRoute inline allowedRoles={['OWNER']} requiredPermission="settings.update"><BillFormatSettings /></ProtectedRoute>} />
+      </Route>
 
-        {/* Super Admin Management Workspace */}
-        <Route
-          path="/admin/dashboard"
-          element={
-            <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
-              <AdminDashboard />
-            </ProtectedRoute>
-          }
-        />
+      {/* Super Admin Management Workspace */}
+      <Route
+        path="/admin/dashboard"
+        element={withPageSuspense(
+          <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+            <AdminDashboard />
+          </ProtectedRoute>
+        )}
+      />
 
-        {/* Role-aware Fallback Redirect */}
-        <Route path="*" element={<RoleAwareRedirect />} />
-      </Routes>
-    </Suspense>
+      {/* Role-aware Fallback Redirect */}
+      <Route path="*" element={<RoleAwareRedirect />} />
+    </Routes>
   );
 };
 

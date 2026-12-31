@@ -3,18 +3,20 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { hasPermission } from '../utils/permissions';
 import { Loader } from '../components/ui/Loader';
+import { PageContentSkeleton } from '../components/ui/Skeleton';
 
 export const ProtectedRoute = ({
   children,
   allowedRoles = null,
   requiredPermission = null,
   blockSuperAdmin = false,
+  inline = false,
 }) => {
   const { user, loading, isAuthenticated } = useAuth();
   const location = useLocation();
 
   if (loading) {
-    return <Loader fullscreen />;
+    return inline ? <PageContentSkeleton /> : <Loader fullscreen />;
   }
 
   if (!isAuthenticated) {
