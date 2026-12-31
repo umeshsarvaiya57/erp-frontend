@@ -54,11 +54,22 @@ export const generateWhatsAppInvoiceMessage = (sale, business = null) => {
     balanceText = `\n🎉 *Payment Status:* FULLY PAID`;
   }
 
-  // Public invoice online viewer & PDF download link
+  // Public invoice secret URL — prefer backend /bill/:publicToken (zero Vercel login/SSO)
+  const rawBackendUrl = (import.meta.env?.VITE_BACKEND_URL || '').trim().replace(/\/+$/, '');
+  const rawApiUrl = (import.meta.env?.VITE_API_URL || '').trim().replace(/\/+$/, '').replace(/\/api$/i, '');
+  const backendBase = rawBackendUrl || rawApiUrl;
   const configuredPublicUrl = (import.meta.env?.VITE_PUBLIC_URL || '').trim().replace(/\/+$/, '');
-  const origin = configuredPublicUrl || (typeof window !== 'undefined' ? window.location.origin : '');
-  const publicTokenOrId = sale.publicToken || sale._id;
-  const invoiceLink = publicTokenOrId && origin ? `\n📄 *View & Download PDF Bill Online:*\n${origin}/public/invoices/${publicTokenOrId}\n` : '';
+  const frontendOrigin = configuredPublicUrl || (typeof window !== 'undefined' ? window.location.origin : '');
+
+  let publicInvoiceUrl = '';
+  if (sale.publicToken && backendBase) {
+    publicInvoiceUrl = `${backendBase}/bill/${sale.publicToken}`;
+  } else if ((sale.publicToken || sale._id) && frontendOrigin) {
+    publicInvoiceUrl = `${frontendOrigin}/public/invoices/${sale.publicToken || sale._id}`;
+  }
+  const invoiceLink = publicInvoiceUrl
+    ? `\n📄 *View & Download PDF Bill Online (No Login):*\n${publicInvoiceUrl}\n`
+    : '';
 
   const message = 
 `🧾 *INVOICE BILL - ${businessName.toUpperCase()}*
