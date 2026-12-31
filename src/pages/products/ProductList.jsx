@@ -9,8 +9,10 @@ import {
   Trash2, 
   Edit, 
   Boxes, 
-  AlertTriangle 
+  AlertTriangle,
+  Megaphone
 } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
 import { useProducts } from '../../hooks/useProducts';
 import { useInventory } from '../../hooks/useInventory';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -39,6 +41,7 @@ const adjustmentSchema = Yup.object().shape({
 
 export const ProductList = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 300);
@@ -216,6 +219,18 @@ export const ProductList = () => {
                 >
                   Adjust
                 </Button>
+                {user?.role === 'OWNER' && (
+                  <Button
+                    variant="text"
+                    size="sm"
+                    startIcon={<Megaphone className="h-4 w-4" />}
+                    onClick={() => navigate(`/settings/whatsapp-broadcast?productId=${prod._id}`)}
+                    className="text-emerald-700 hover:bg-emerald-50"
+                    title="Announce this product/stock to customers on WhatsApp"
+                  >
+                    Announce
+                  </Button>
+                )}
                 <Button
                   variant="text"
                   size="sm"

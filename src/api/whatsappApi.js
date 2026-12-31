@@ -6,6 +6,13 @@ export const whatsappApi = {
   logout: () => axiosClient.post('/whatsapp/logout'),
   toggleAutoSend: (enabled) => axiosClient.post('/whatsapp/auto-send', { enabled }),
   sendTestMessage: (data) => axiosClient.post('/whatsapp/test', data),
+
+  // Owner-only customer broadcasts
+  getBroadcastAudience: (params) => axiosClient.get('/whatsapp/broadcasts/audience', { params }),
+  createBroadcast: (formData) => axiosClient.post('/whatsapp/broadcasts', formData),
+  getBroadcasts: (params) => axiosClient.get('/whatsapp/broadcasts', { params }),
+  getBroadcastById: (id) => axiosClient.get(`/whatsapp/broadcasts/${id}`),
+  cancelBroadcast: (id) => axiosClient.post(`/whatsapp/broadcasts/${id}/cancel`),
 };
 
 export default whatsappApi;

@@ -30,6 +30,7 @@ const EmployeesManager = lazy(() => import('../pages/employees/EmployeesManager'
 const BusinessReports = lazy(() => import('../pages/reports/BusinessReports').then((m) => ({ default: m.BusinessReports || m.default })));
 const BusinessProfile = lazy(() => import('../pages/settings/BusinessProfile').then((m) => ({ default: m.BusinessProfile || m.default })));
 const WhatsAppGatewaySettings = lazy(() => import('../pages/settings/WhatsAppGatewaySettings').then((m) => ({ default: m.WhatsAppGatewaySettings || m.default })));
+const WhatsAppBroadcast = lazy(() => import('../pages/settings/WhatsAppBroadcast').then((m) => ({ default: m.WhatsAppBroadcast || m.default })));
 const BillFormatSettings = lazy(() => import('../pages/settings/BillFormatSettings').then((m) => ({ default: m.BillFormatSettings || m.default })));
 
 const withPageSuspense = (element) => (
@@ -106,6 +107,7 @@ export const AppRoutes = () => {
         <Route path="/employees" element={<ProtectedRoute inline requiredPermission="employees.view"><EmployeesManager /></ProtectedRoute>} />
         <Route path="/settings/business" element={<ProtectedRoute inline allowedRoles={['OWNER']} requiredPermission="settings.update"><BusinessProfile /></ProtectedRoute>} />
         <Route path="/settings/whatsapp" element={<ProtectedRoute inline allowedRoles={['OWNER']} requiredPermission="settings.update"><WhatsAppGatewaySettings /></ProtectedRoute>} />
+        <Route path="/settings/whatsapp-broadcast" element={<ProtectedRoute inline allowedRoles={['OWNER']} requiredPermission="settings.update"><WhatsAppBroadcast /></ProtectedRoute>} />
         <Route path="/settings/bill-format" element={<ProtectedRoute inline allowedRoles={['OWNER']} requiredPermission="settings.update"><BillFormatSettings /></ProtectedRoute>} />
       </Route>
 

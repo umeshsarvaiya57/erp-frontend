@@ -16,7 +16,8 @@ import {
   Users, 
   Settings,
   Sparkles,
-  MessageSquare
+  MessageSquare,
+  Megaphone
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { hasPermission } from '../../utils/permissions';
@@ -57,6 +58,7 @@ export const Sidebar = () => {
         { label: 'Bill Format & Templates', path: '/settings/bill-format', icon: <Receipt className="h-4 w-4 text-emerald-400" />, permission: 'settings.update', ownerOnly: true },
         { label: 'Team Members', path: '/employees', icon: <Users className="h-4 w-4" />, permission: 'employees.view' },
         { label: 'WhatsApp Automation', path: '/settings/whatsapp', icon: <MessageSquare className="h-4 w-4 text-emerald-400" />, permission: 'settings.update', ownerOnly: true },
+        { label: 'WhatsApp Broadcast', path: '/settings/whatsapp-broadcast', icon: <Megaphone className="h-4 w-4 text-emerald-400" />, permission: 'settings.update', ownerOnly: true },
         { label: 'Business Profile', path: '/settings/business', icon: <Settings className="h-4 w-4" />, permission: 'settings.update', ownerOnly: true },
       ]
     }
