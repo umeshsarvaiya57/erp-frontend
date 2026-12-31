@@ -2,22 +2,36 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { salesApi } from '../api/salesApi';
 import { toast } from '../components/ui/toast/toastService';
 
-export const useSales = (filters = {}) => {
+export const useSales = (filters = {}, options = {}) => {
   const queryClient = useQueryClient();
+  const { enabled = true } = options;
 
   const salesQuery = useQuery({
     queryKey: ['sales', filters],
-    queryFn: () => salesApi.getSales(filters),
+    queryFn: ({ signal }) => salesApi.getSales(filters, { signal }),
+    enabled,
   });
+
+  const invalidateSaleDeps = (saleId) => {
+    queryClient.invalidateQueries({ queryKey: ['sales'] });
+    queryClient.invalidateQueries({ queryKey: ['products'] });
+    queryClient.invalidateQueries({ queryKey: ['product'] });
+    queryClient.invalidateQueries({ queryKey: ['customers'] });
+    queryClient.invalidateQueries({ queryKey: ['customer'] });
+    queryClient.invalidateQueries({ queryKey: ['inventory-history'] });
+    queryClient.invalidateQueries({ queryKey: ['crm-timeline'] });
+    queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+    queryClient.invalidateQueries({ queryKey: ['reports-financial'] });
+    if (saleId) {
+      queryClient.invalidateQueries({ queryKey: ['sale', saleId] });
+      queryClient.invalidateQueries({ queryKey: ['public-sale', saleId] });
+    }
+  };
 
   const createSaleMutation = useMutation({
     mutationFn: salesApi.createSale,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['sales'] });
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['customers'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
-      queryClient.invalidateQueries({ queryKey: ['reports-financial'] });
+      invalidateSaleDeps();
       toast.success('Sale invoice created successfully.');
     },
     onError: (err) => {
@@ -27,12 +41,8 @@ export const useSales = (filters = {}) => {
 
   const cancelSaleMutation = useMutation({
     mutationFn: salesApi.cancelSale,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['sales'] });
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['customers'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
-      queryClient.invalidateQueries({ queryKey: ['reports-financial'] });
+    onSuccess: (_res, saleId) => {
+      invalidateSaleDeps(saleId);
       toast.success('Invoice cancelled and stock restored successfully.');
     },
     onError: (err) => {
@@ -46,11 +56,12 @@ export const useSales = (filters = {}) => {
     isLoading: salesQuery.isLoading,
     isError: salesQuery.isError,
     refetch: salesQuery.refetch,
-    
+
     createSale: createSaleMutation.mutate,
     isCreating: createSaleMutation.isPending,
     cancelSale: cancelSaleMutation.mutate,
     isCancelling: cancelSaleMutation.isPending,
+    cancellingId: cancelSaleMutation.isPending ? cancelSaleMutation.variables : null,
   };
 };
 

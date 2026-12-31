@@ -4,6 +4,7 @@ import { useInventory } from '../../hooks/useInventory';
 import { Table } from '../../components/ui/Table';
 import { Pagination } from '../../components/ui/Pagination';
 import { Badge } from '../../components/ui/Badge';
+import { formatLabel } from '../../utils/formatters';
 
 export const InventoryHistory = () => {
   const [page, setPage] = useState(1);
@@ -19,7 +20,7 @@ export const InventoryHistory = () => {
       ADJUSTMENT_IN: 'success',
       ADJUSTMENT_OUT: 'danger',
     };
-    return <Badge variant={variants[type] || 'neutral'}>{type.replace('_', ' ')}</Badge>;
+    return <Badge variant={variants[type] || 'neutral'}>{formatLabel(type)}</Badge>;
   };
 
   return (
@@ -48,7 +49,7 @@ export const InventoryHistory = () => {
               {getActionBadge(tx.type)}
             </td>
             <td className="px-6 py-4 whitespace-nowrap font-bold text-slate-900">
-              {tx.type.includes('OUT') || tx.type === 'SALE' || tx.type === 'PURCHASE_RETURN' ? '-' : '+'} {tx.quantity} {tx.productId?.unit || 'PCS'}
+              {(tx.type || '').includes('OUT') || tx.type === 'SALE' || tx.type === 'PURCHASE_RETURN' ? '-' : '+'} {tx.quantity} {tx.productId?.unit || 'PCS'}
             </td>
             <td className="px-6 py-4 whitespace-nowrap font-medium text-slate-500">
               {tx.previousQuantity}

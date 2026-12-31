@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Formik, Form } from 'formik';
-import { Users2, Plus, Phone, Mail, MapPin, Search } from 'lucide-react';
+import { Users2, Plus, Phone, Mail, Edit, Trash2, History } from 'lucide-react';
 import { useCustomers } from '../../hooks/useCustomers';
 import { useSuppliers } from '../../hooks/useSuppliers';
+import { useDebounce } from '../../hooks/useDebounce';
+import { useAuth } from '../../hooks/useAuth';
+import { hasPermission } from '../../utils/permissions';
 import { customerSchema } from '../../validations/customerValidation';
 import { supplierSchema } from '../../validations/supplierValidation';
+import { CustomerLedgerDrawer } from '../../components/customers/CustomerLedgerDrawer';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Table } from '../../components/ui/Table';
@@ -15,49 +18,135 @@ import { TextArea } from '../../components/ui/TextArea';
 import { Pagination } from '../../components/ui/Pagination';
 import { Badge } from '../../components/ui/Badge';
 import { SearchInput } from '../../components/ui/SearchInput';
+import { formatCurrency } from '../../utils/formatters';
 
 export const CustomersSuppliers = () => {
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('customers');
   const [custPage, setCustPage] = useState(1);
   const [suppPage, setSuppPage] = useState(1);
   const [custSearch, setCustSearch] = useState('');
   const [suppSearch, setSuppSearch] = useState('');
+  const debouncedCustSearch = useDebounce(custSearch, 300);
+  const debouncedSuppSearch = useDebounce(suppSearch, 300);
 
-  // Modals state
+  // Modals & Drawer state
   const [isCustModalOpen, setIsCustModalOpen] = useState(false);
+  const [editingCustomer, setEditingCustomer] = useState(null);
+  const [ledgerCustomerId, setLedgerCustomerId] = useState(null);
   const [isSuppModalOpen, setIsSuppModalOpen] = useState(false);
 
-  // Fetch Customers and Suppliers
-  const { 
-    customers, 
-    pagination: custPagination, 
-    isLoading: isCustLoading, 
-    createCustomer 
-  } = useCustomers({ page: custPage, limit: 10, search: custSearch });
+  const canCreateCust = hasPermission(user, 'customers.create');
+  const canUpdateCust = hasPermission(user, 'customers.update');
+  const canDeleteCust = hasPermission(user, 'customers.delete');
 
-  const { 
-    suppliers, 
-    pagination: suppPagination, 
-    isLoading: isSuppLoading, 
-    createSupplier 
-  } = useSuppliers({ page: suppPage, limit: 10, search: suppSearch });
+  // Fetch only active tab to avoid unnecessary requests on mount
+  const {
+    customers,
+    pagination: custPagination,
+    isLoading: isCustLoading,
+    createCustomer,
+    isCreating: isCustCreating,
+    updateCustomer,
+    isUpdating: isCustUpdating,
+    deleteCustomer,
+    isDeleting: isCustDeleting,
+  } = useCustomers(
+    { page: custPage, limit: 10, search: debouncedCustSearch },
+    { enabled: activeTab === 'customers' }
+  );
 
-  const handleCreateCustomerSubmit = (values, { resetForm }) => {
-    createCustomer(values, {
-      onSuccess: () => {
-        setIsCustModalOpen(false);
-        resetForm();
-      }
+  const {
+    suppliers,
+    pagination: suppPagination,
+    isLoading: isSuppLoading,
+    createSupplier,
+    isCreating: isSuppCreating,
+  } = useSuppliers(
+    { page: suppPage, limit: 10, search: debouncedSuppSearch },
+    { enabled: activeTab === 'suppliers' }
+  );
+
+  const openCreateCustomer = () => {
+    setEditingCustomer(null);
+    setIsCustModalOpen(true);
+  };
+
+  const openEditCustomer = (customer) => {
+    setEditingCustomer(customer);
+    setIsCustModalOpen(true);
+  };
+
+  const handleCustomerSubmit = (values, { resetForm }) => {
+    const payload = {
+      ...values,
+      email: values.email?.trim() || '',
+      gstNumber: values.gstNumber?.trim() ? values.gstNumber.trim().toUpperCase() : '',
+      panNumber: values.panNumber?.trim() ? values.panNumber.trim().toUpperCase() : '',
+    };
+
+    if (editingCustomer) {
+      delete payload.openingBalance;
+      updateCustomer(
+        { id: editingCustomer._id, data: payload },
+        {
+          onSuccess: () => {
+            setIsCustModalOpen(false);
+            setEditingCustomer(null);
+            resetForm();
+          },
+        }
+      );
+    } else {
+      createCustomer(payload, {
+        onSuccess: () => {
+          setIsCustModalOpen(false);
+          resetForm();
+        },
+      });
+    }
+  };
+
+  const handleToggleCustomerActive = (customer) => {
+    updateCustomer({
+      id: customer._id,
+      data: { isActive: customer.isActive === false },
     });
   };
 
+  const handleDeleteCustomer = (customer) => {
+    if (confirm(`Delete customer "${customer.name}"? This is only allowed when balance is ₹0 and no invoices exist.`)) {
+      deleteCustomer(customer._id);
+    }
+  };
+
   const handleCreateSupplierSubmit = (values, { resetForm }) => {
-    createSupplier(values, {
+    const payload = {
+      ...values,
+      gstNumber: values.gstNumber?.trim() ? values.gstNumber.trim().toUpperCase() : '',
+      panNumber: values.panNumber?.trim() ? values.panNumber.trim().toUpperCase() : '',
+    };
+    createSupplier(payload, {
       onSuccess: () => {
         setIsSuppModalOpen(false);
         resetForm();
-      }
+      },
     });
+  };
+
+  const customerInitialValues = {
+    name: editingCustomer?.name ?? '',
+    mobile: editingCustomer?.mobile ?? '',
+    email: editingCustomer?.email ?? '',
+    address: editingCustomer?.address ?? '',
+    city: editingCustomer?.city ?? '',
+    state: editingCustomer?.state ?? '',
+    pincode: editingCustomer?.pincode ?? '',
+    gstNumber: editingCustomer?.gstNumber ?? '',
+    panNumber: editingCustomer?.panNumber ?? '',
+    creditLimit: editingCustomer?.creditLimit ?? 0,
+    openingBalance: editingCustomer?.openingBalance ?? 0,
+    notes: editingCustomer?.notes ?? '',
   };
 
   return (
@@ -67,16 +156,18 @@ export const CustomersSuppliers = () => {
           <Users2 className="h-6 w-6 text-slate-500" />
           <div>
             <h1 className="text-2xl font-bold text-slate-900 leading-none">CRM Contacts</h1>
-            <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider block mt-1">Manage accounts and balances</span>
+            <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider block mt-1">Manage accounts, history, and due balances</span>
           </div>
         </div>
-        <Button
-          variant="primary"
-          startIcon={<Plus className="h-4 w-4" />}
-          onClick={() => activeTab === 'customers' ? setIsCustModalOpen(true) : setIsSuppModalOpen(true)}
-        >
-          {activeTab === 'customers' ? 'Register Customer' : 'Register Supplier'}
-        </Button>
+        {(activeTab === 'customers' ? canCreateCust : true) && (
+          <Button
+            variant="primary"
+            startIcon={<Plus className="h-4 w-4" />}
+            onClick={() => (activeTab === 'customers' ? openCreateCustomer() : setIsSuppModalOpen(true))}
+          >
+            {activeTab === 'customers' ? 'Register Customer' : 'Register Supplier'}
+          </Button>
+        )}
       </div>
 
       {/* Tabs Switcher */}
@@ -103,44 +194,103 @@ export const CustomersSuppliers = () => {
             <SearchInput
               value={custSearch}
               onChange={(e) => { setCustSearch(e.target.value); setCustPage(1); }}
-              placeholder="Search customers..."
+              placeholder="Search customers by name, mobile, or email..."
             />
           </Card>
 
           <Table
-            headers={['Customer Info', 'Location/State', 'Credit Limit', 'Balance Owed', 'Joined Date']}
+            headers={['Customer Info', 'Location/State', 'Credit Limit', 'Balance Owed', 'Status', 'Actions']}
             loading={isCustLoading}
           >
-            {customers.map((c) => (
-              <tr key={c._id} className="hover:bg-slate-50 transition-colors">
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="flex flex-col">
-                    <span className="font-semibold text-slate-900 text-sm leading-snug">{c.name}</span>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="text-[10px] text-slate-500 font-semibold flex items-center gap-0.5"><Phone className="h-3 w-3" /> {c.mobile}</span>
-                      {c.email && <span className="text-[10px] text-slate-400 font-semibold flex items-center gap-0.5"><Mail className="h-3 w-3" /> {c.email}</span>}
+            {customers.map((c) => {
+              const isActive = c.isActive !== false;
+              return (
+                <tr key={c._id} className="hover:bg-slate-50 transition-colors">
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => setLedgerCustomerId(c._id)}
+                      className="flex flex-col text-left group"
+                    >
+                      <span className="font-semibold text-slate-900 group-hover:text-primary-600 text-sm leading-snug">
+                        {c.name}
+                      </span>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-[10px] text-slate-500 font-semibold flex items-center gap-0.5"><Phone className="h-3 w-3" /> {c.mobile}</span>
+                        {c.email && <span className="text-[10px] text-slate-400 font-semibold flex items-center gap-0.5"><Mail className="h-3 w-3" /> {c.email}</span>}
+                      </div>
+                    </button>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap font-medium text-slate-600 text-sm">
+                    {c.city ? `${c.city}${c.state ? `, ${c.state}` : ''}` : c.state || '-'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap font-semibold text-slate-700">
+                    ₹ {formatCurrency(c.creditLimit)}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <Badge variant={Number(c.balance || 0) > 0 ? 'danger' : 'neutral'}>
+                      ₹ {formatCurrency(c.balance)}
+                    </Badge>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <button
+                      type="button"
+                      disabled={!canUpdateCust}
+                      onClick={() => handleToggleCustomerActive(c)}
+                      className={`text-xs font-semibold px-2 py-0.5 rounded-lg border transition-colors select-none ${
+                        isActive
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100/60'
+                          : 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100/60'
+                      } disabled:cursor-not-allowed disabled:opacity-75`}
+                    >
+                      {isActive ? 'Active' : 'Inactive'}
+                    </button>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center gap-1">
+                      <Button
+                        type="button"
+                        variant="text"
+                        size="sm"
+                        startIcon={<History className="h-3.5 w-3.5" />}
+                        onClick={() => setLedgerCustomerId(c._id)}
+                        className="text-primary-600 hover:bg-primary-50"
+                      >
+                        Ledger
+                      </Button>
+                      {canUpdateCust && (
+                        <Button
+                          type="button"
+                          variant="text"
+                          size="sm"
+                          startIcon={<Edit className="h-3.5 w-3.5" />}
+                          onClick={() => openEditCustomer(c)}
+                          className="text-slate-600 hover:bg-slate-100"
+                        >
+                          Edit
+                        </Button>
+                      )}
+                      {canDeleteCust && (
+                        <Button
+                          type="button"
+                          variant="text"
+                          size="sm"
+                          startIcon={<Trash2 className="h-3.5 w-3.5" />}
+                          onClick={() => handleDeleteCustomer(c)}
+                          disabled={isCustDeleting}
+                          className="text-red-500 hover:bg-red-50 hover:text-red-700"
+                        >
+                          Delete
+                        </Button>
+                      )}
                     </div>
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap font-medium text-slate-600 text-sm">
-                  {c.city ? `${c.city}, ${c.state || ''}` : c.state || '-'}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap font-semibold text-slate-700">
-                  ₹ {c.creditLimit ? c.creditLimit.toFixed(2) : '0.00'}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <Badge variant={c.balance > 0 ? 'danger' : 'neutral'}>
-                    ₹ {c.balance.toFixed(2)}
-                  </Badge>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-500 font-medium">
-                  {new Date(c.createdAt).toLocaleDateString()}
-                </td>
-              </tr>
-            ))}
+                  </td>
+                </tr>
+              );
+            })}
             {customers.length === 0 && !isCustLoading && (
               <tr>
-                <td colSpan="5" className="px-6 py-12 text-center text-slate-400 font-medium">
+                <td colSpan="6" className="px-6 py-12 text-center text-slate-400 font-medium">
                   No customers found. Click "Register Customer" to add one.
                 </td>
               </tr>
@@ -189,8 +339,8 @@ export const CustomersSuppliers = () => {
                   </div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <Badge variant={s.balance > 0 ? 'warning' : 'neutral'}>
-                    ₹ {s.balance.toFixed(2)}
+                  <Badge variant={Number(s.balance || 0) > 0 ? 'warning' : 'neutral'}>
+                    ₹ {formatCurrency(s.balance)}
                   </Badge>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-500 font-medium">
@@ -217,27 +367,27 @@ export const CustomersSuppliers = () => {
         </div>
       )}
 
-      {/* Customer Registration Modal */}
+      {/* Customer Create / Edit Modal */}
       <Modal
         isOpen={isCustModalOpen}
-        onClose={() => setIsCustModalOpen(false)}
-        title="Register Customer"
+        onClose={() => {
+          setIsCustModalOpen(false);
+          setEditingCustomer(null);
+        }}
+        title={editingCustomer ? `Edit Customer — ${editingCustomer.name}` : 'Register Customer'}
         size="lg"
       >
         <Formik
-          initialValues={{
-            name: '', mobile: '', email: '', address: '', 
-            city: '', state: '', pincode: '', gstNumber: '', 
-            panNumber: '', creditLimit: 0, openingBalance: 0, notes: ''
-          }}
+          initialValues={customerInitialValues}
+          enableReinitialize
           validationSchema={customerSchema}
-          onSubmit={handleCreateCustomerSubmit}
+          onSubmit={handleCustomerSubmit}
         >
-          {({ values, errors, touched, handleChange, handleBlur }) => (
+          {({ values, errors, touched, handleChange, handleBlur, setFieldValue }) => (
             <Form className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <TextField
-                  label="Customer Full Name"
+                  label="Customer Name"
                   name="name"
                   value={values.name}
                   onChange={handleChange}
@@ -256,7 +406,7 @@ export const CustomersSuppliers = () => {
                   error={touched.mobile && errors.mobile}
                   required
                 />
-                {/* <TextField
+                <TextField
                   label="Email Address"
                   name="email"
                   type="email"
@@ -274,7 +424,7 @@ export const CustomersSuppliers = () => {
                   onBlur={handleBlur}
                   placeholder="6-digit pincode"
                   error={touched.pincode && errors.pincode}
-                /> */}
+                />
                 <TextField
                   label="City"
                   name="city"
@@ -284,20 +434,20 @@ export const CustomersSuppliers = () => {
                   placeholder="City"
                   error={touched.city && errors.city}
                 />
-                {/* <TextField
+                <TextField
                   label="State"
                   name="state"
                   value={values.state}
                   onChange={handleChange}
                   onBlur={handleBlur}
-                  placeholder="State (e.g. Maharashtra)"
+                  placeholder="State (e.g. Gujarat)"
                   error={touched.state && errors.state}
                 />
                 <TextField
                   label="GSTIN Number"
                   name="gstNumber"
                   value={values.gstNumber}
-                  onChange={handleChange}
+                  onChange={(e) => setFieldValue('gstNumber', e.target.value.toUpperCase())}
                   onBlur={handleBlur}
                   placeholder="15-digit GSTIN"
                   error={touched.gstNumber && errors.gstNumber}
@@ -306,7 +456,7 @@ export const CustomersSuppliers = () => {
                   label="PAN Number"
                   name="panNumber"
                   value={values.panNumber}
-                  onChange={handleChange}
+                  onChange={(e) => setFieldValue('panNumber', e.target.value.toUpperCase())}
                   onBlur={handleBlur}
                   placeholder="10-digit PAN"
                   error={touched.panNumber && errors.panNumber}
@@ -329,8 +479,20 @@ export const CustomersSuppliers = () => {
                   onChange={handleChange}
                   onBlur={handleBlur}
                   placeholder="0.00"
+                  disabled={Boolean(editingCustomer)}
                   error={touched.openingBalance && errors.openingBalance}
                 />
+                <div className="md:col-span-2">
+                  <TextField
+                    label="Address"
+                    name="address"
+                    value={values.address}
+                    onChange={handleChange}
+                    onBlur={handleBlur}
+                    placeholder="Street / area"
+                    error={touched.address && errors.address}
+                  />
+                </div>
                 <div className="md:col-span-2">
                   <TextArea
                     label="Notes"
@@ -341,12 +503,23 @@ export const CustomersSuppliers = () => {
                     placeholder="Customer specs, credit history notes..."
                     error={touched.notes && errors.notes}
                   />
-                </div> */}
+                </div>
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 shrink-0">
-                <Button variant="outline" onClick={() => setIsCustModalOpen(false)}>Cancel</Button>
-                <Button type="submit" variant="primary">Register Customer</Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setIsCustModalOpen(false);
+                    setEditingCustomer(null);
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" variant="primary" loading={isCustCreating || isCustUpdating}>
+                  {editingCustomer ? 'Save Changes' : 'Register Customer'}
+                </Button>
               </div>
             </Form>
           )}
@@ -362,13 +535,14 @@ export const CustomersSuppliers = () => {
       >
         <Formik
           initialValues={{
-            name: '', companyName: '', mobile: '', email: '', 
-            address: '', gstNumber: '', panNumber: '', openingBalance: 0, notes: ''
+            name: '', companyName: '', mobile: '', email: '',
+            address: '', city: '', state: '', pincode: '',
+            gstNumber: '', panNumber: '', openingBalance: 0, notes: ''
           }}
           validationSchema={supplierSchema}
           onSubmit={handleCreateSupplierSubmit}
         >
-          {({ values, errors, touched, handleChange, handleBlur }) => (
+          {({ values, errors, touched, handleChange, handleBlur, setFieldValue }) => (
             <Form className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <TextField
@@ -414,7 +588,7 @@ export const CustomersSuppliers = () => {
                   label="GSTIN Number"
                   name="gstNumber"
                   value={values.gstNumber}
-                  onChange={handleChange}
+                  onChange={(e) => setFieldValue('gstNumber', e.target.value.toUpperCase())}
                   onBlur={handleBlur}
                   placeholder="15-digit GSTIN"
                   error={touched.gstNumber && errors.gstNumber}
@@ -423,7 +597,7 @@ export const CustomersSuppliers = () => {
                   label="PAN Number"
                   name="panNumber"
                   value={values.panNumber}
-                  onChange={handleChange}
+                  onChange={(e) => setFieldValue('panNumber', e.target.value.toUpperCase())}
                   onBlur={handleBlur}
                   placeholder="10-digit PAN"
                   error={touched.panNumber && errors.panNumber}
@@ -449,6 +623,33 @@ export const CustomersSuppliers = () => {
                     error={touched.address && errors.address}
                   />
                 </div>
+                <TextField
+                  label="City"
+                  name="city"
+                  value={values.city}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  placeholder="City"
+                  error={touched.city && errors.city}
+                />
+                <TextField
+                  label="State"
+                  name="state"
+                  value={values.state}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  placeholder="State (e.g. Gujarat)"
+                  error={touched.state && errors.state}
+                />
+                <TextField
+                  label="Pincode"
+                  name="pincode"
+                  value={values.pincode}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  placeholder="6-digit pincode"
+                  error={touched.pincode && errors.pincode}
+                />
                 <div className="md:col-span-2">
                   <TextArea
                     label="Notes"
@@ -463,13 +664,19 @@ export const CustomersSuppliers = () => {
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 shrink-0">
-                <Button variant="outline" onClick={() => setIsSuppModalOpen(false)}>Cancel</Button>
-                <Button type="submit" variant="primary">Register Supplier</Button>
+                <Button type="button" variant="outline" onClick={() => setIsSuppModalOpen(false)}>Cancel</Button>
+                <Button type="submit" variant="primary" loading={isSuppCreating}>Register Supplier</Button>
               </div>
             </Form>
           )}
         </Formik>
       </Modal>
+
+      {/* Customer Detail / Invoice History / Payment Ledger Drawer */}
+      <CustomerLedgerDrawer
+        customerId={ledgerCustomerId}
+        onClose={() => setLedgerCustomerId(null)}
+      />
     </div>
   );
 };

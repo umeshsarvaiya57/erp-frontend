@@ -11,6 +11,7 @@ export const useAuth = () => {
     mutationFn: authApi.login,
     onSuccess: (response) => {
       const { token, user } = response.data;
+      queryClient.clear();
       authContext.login(user, token);
       toast.success('Welcome back! Login successful.');
     },
@@ -36,7 +37,7 @@ export const useAuth = () => {
   const forgotPasswordMutation = useMutation({
     mutationFn: authApi.forgotPassword,
     onSuccess: () => {
-      toast.success('Reset link generated. Check console logs for connection endpoint.');
+      toast.success('If an account exists with that email, reset instructions have been sent.');
     },
     onError: (err) => {
       toast.error(err.message || 'Failed to submit forgot password request.');

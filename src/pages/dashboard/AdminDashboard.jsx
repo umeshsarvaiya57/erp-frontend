@@ -10,11 +10,10 @@ import {
   Activity,
   LogOut,
   Sparkles,
-  Phone,
-  Mail,
   ShieldAlert
 } from 'lucide-react';
 import { businessApi } from '../../api/businessApi';
+import { resolveAssetUrl } from '../../utils/formatters';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Table } from '../../components/ui/Table';
@@ -192,7 +191,7 @@ export const AdminDashboard = () => {
               <tr key={biz._id} className="hover:bg-slate-50 transition-colors">
                 <td className="px-6 py-4 whitespace-nowrap">
                   <Avatar
-                    src={biz.logo ? (biz.logo.startsWith('/') ? `${import.meta.env.VITE_BACKEND_URL}${biz.logo}` : biz.logo) : ''}
+                    src={resolveAssetUrl(biz.logo)}
                     name={biz.name}
                     size="sm"
                   />
@@ -254,8 +253,8 @@ export const AdminDashboard = () => {
                   {log.module}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap font-medium text-slate-800">
-                  <Badge variant={log.action.includes('DELETE') || log.action.includes('DEACTIVATE') ? 'danger' : 'info'}>
-                    {log.action}
+                  <Badge variant={(log.action || '').includes('DELETE') || (log.action || '').includes('DEACTIVATE') ? 'danger' : 'info'}>
+                    {log.action || 'UNKNOWN'}
                   </Badge>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-xs font-mono text-slate-400">

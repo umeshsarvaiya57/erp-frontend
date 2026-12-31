@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Formik, Form } from 'formik';
 import * as Yup from 'yup';
-import { Compass, Plus, Phone, CalendarDays, Edit3, UserCheck } from 'lucide-react';
-import { useCRM, useFollowUps } from '../../hooks/useCRM';
+import { Compass, Plus, Phone, CalendarDays, UserCheck } from 'lucide-react';
+import { useCRM } from '../../hooks/useCRM';
 import { useEmployees } from '../../hooks/useEmployees';
+import { useAuth } from '../../hooks/useAuth';
+import { useDebounce } from '../../hooks/useDebounce';
+import { hasPermission } from '../../utils/permissions';
+import { formatCurrency, formatLabel } from '../../utils/formatters';
 import { Table } from '../../components/ui/Table';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -34,27 +37,39 @@ const followupValidationSchema = Yup.object().shape({
 });
 
 export const LeadsManager = () => {
-  const queryClient = useQueryClient();
+  const { user } = useAuth();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 300);
   const [status, setStatus] = useState('');
 
   // Modals state
   const [isLeadModalOpen, setIsLeadModalOpen] = useState(false);
   const [selectedLeadForFollowUp, setSelectedLeadForFollowUp] = useState(null);
 
-  // Queries
-  const { leads, pagination, isLoadingLeads, createLead, updateLead, createFollowUp } = useCRM({
-    page,
-    limit: 10,
-    search,
-    status
-  });
+  // Fetch only leads (avoid fetching unused timeline)
+  const { leads, pagination, isLoadingLeads, createLead, updateLead, convertLead, createFollowUp } = useCRM(
+    {
+      page,
+      limit: 10,
+      search: debouncedSearch,
+      status
+    },
+    { fetchLeads: true, fetchTimeline: false }
+  );
 
-  const { employees } = useEmployees();
+  const canViewEmployees = hasPermission(user, 'employees.view');
+  const { employees } = useEmployees({ enabled: isLeadModalOpen && canViewEmployees });
 
   const handleCreateLead = (values, { resetForm }) => {
-    createLead(values, {
+    const payload = {
+      ...values,
+      assignedTo: values.assignedTo === '' ? null : values.assignedTo,
+      email: values.email === '' ? null : values.email,
+      companyName: values.companyName === '' ? null : values.companyName,
+      notes: values.notes === '' ? null : values.notes,
+    };
+    createLead(payload, {
       onSuccess: () => {
         setIsLeadModalOpen(false);
         resetForm();
@@ -148,10 +163,10 @@ export const LeadsManager = () => {
               </div>
             </td>
             <td className="px-6 py-4 whitespace-nowrap font-bold text-slate-900">
-              ₹ {lead.value ? lead.value.toFixed(2) : '0.00'}
+              ₹ {formatCurrency(lead.value)}
             </td>
             <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-500 font-bold">
-              {lead.source.replace('_', ' ')}
+              {formatLabel(lead.source)}
             </td>
             <td className="px-6 py-4 whitespace-nowrap select-none">
               <div className="flex items-center gap-2">
@@ -176,15 +191,28 @@ export const LeadsManager = () => {
               {new Date(lead.createdAt).toLocaleDateString()}
             </td>
             <td className="px-6 py-4 whitespace-nowrap">
-              <Button
-                variant="text"
-                size="sm"
-                startIcon={<CalendarDays className="h-4 w-4" />}
-                onClick={() => setSelectedLeadForFollowUp(lead)}
-                className="text-primary-600 hover:bg-primary-50"
-              >
-                Schedule Follow-up
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="text"
+                  size="sm"
+                  startIcon={<CalendarDays className="h-4 w-4" />}
+                  onClick={() => setSelectedLeadForFollowUp(lead)}
+                  className="text-primary-600 hover:bg-primary-50"
+                >
+                  Follow-up
+                </Button>
+                {lead.status !== 'CONVERTED' && (
+                  <Button
+                    variant="text"
+                    size="sm"
+                    startIcon={<UserCheck className="h-4 w-4" />}
+                    onClick={() => convertLead(lead._id)}
+                    className="text-emerald-600 hover:bg-emerald-50"
+                  >
+                    Convert
+                  </Button>
+                )}
+              </div>
             </td>
           </tr>
         ))}

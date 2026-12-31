@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Formik, Form } from 'formik';
 import * as Yup from 'yup';
-import { Users, Plus, ShieldCheck, Mail, Phone, Lock } from 'lucide-react';
+import { Users, Plus, Mail, Phone, Lock } from 'lucide-react';
 import { useEmployees } from '../../hooks/useEmployees';
 import { useAuth } from '../../hooks/useAuth';
 import { Table } from '../../components/ui/Table';
-import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
 import { TextField } from '../../components/ui/TextField';
@@ -19,14 +17,16 @@ const inviteValidationSchema = Yup.object().shape({
   email: Yup.string().email('Invalid email').required('Email is required'),
   mobile: Yup.string().matches(/^[0-9]{10}$/, 'Must be a 10 digit number').required('Mobile is required'),
   password: Yup.string().min(6, 'Password must be at least 6 characters').required('Password is required'),
-  role: Yup.string().required('Role assignment is required'),
+  role: Yup.string().oneOf(['MANAGER', 'EMPLOYEE'], 'Invalid role').required('Role assignment is required'),
 });
 
 export const EmployeesManager = () => {
   const { user: currentUser } = useAuth();
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
 
-  const { employees, isLoading, createEmployee, updateEmployee } = useEmployees();
+  const { employees, isLoading, createEmployee, isCreating, updateEmployee } = useEmployees();
+
+  const currentUserId = currentUser?._id || currentUser?.userId || currentUser?.id;
 
   const handleInviteSubmit = (values, { resetForm }) => {
     createEmployee(values, {
@@ -38,19 +38,20 @@ export const EmployeesManager = () => {
   };
 
   const handleToggleStatus = (emp) => {
-    if (emp._id === currentUser.userId) {
-      toast.error('Security protect: You cannot disable your own user account.');
+    if (emp._id === currentUserId) {
+      toast.error('Security protection: You cannot disable your own user account.');
       return;
     }
+    const nextStatus = emp.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
     updateEmployee({
       id: emp._id,
-      data: { isActive: !emp.isActive }
+      data: { status: nextStatus }
     });
   };
 
   const handleRoleChange = (empId, newRole) => {
-    if (empId === currentUser.userId) {
-      toast.error('Security protect: You cannot change your own workspace role privileges.');
+    if (empId === currentUserId) {
+      toast.error('Security protection: You cannot change your own workspace role privileges.');
       return;
     }
     updateEmployee({
@@ -90,54 +91,61 @@ export const EmployeesManager = () => {
         headers={['Name/Email', 'Mobile', 'Role Privileges', 'Roster Status', 'Privilege Actions']}
         loading={isLoading}
       >
-        {employees.map((emp) => (
-          <tr key={emp._id} className="hover:bg-slate-50 transition-colors">
-            <td className="px-6 py-4 whitespace-nowrap">
-              <div className="flex flex-col">
-                <span className="font-semibold text-slate-900 text-sm leading-snug">
-                  {emp.name} {emp._id === currentUser.userId && <span className="text-[10px] text-primary-500 font-bold ml-1">(You)</span>}
-                </span>
-                <span className="text-[10px] text-slate-400 font-semibold mt-0.5 flex items-center gap-0.5">
-                  <Mail className="h-3 w-3" /> {emp.email}
-                </span>
-              </div>
-            </td>
-            <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-500 font-semibold">
-              <span className="flex items-center gap-0.5"><Phone className="h-3 w-3" /> {emp.mobile}</span>
-            </td>
-            <td className="px-6 py-4 whitespace-nowrap select-none">
-              {getRoleBadge(emp.role)}
-            </td>
-            <td className="px-6 py-4 whitespace-nowrap">
-              <button
-                onClick={() => handleToggleStatus(emp)}
-                disabled={emp._id === currentUser.userId || currentUser.role !== 'OWNER'}
-                className={`text-xs font-semibold px-2 py-0.5 rounded-lg border transition-colors select-none ${emp.isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100/50' : 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100/50'} disabled:opacity-80 disabled:cursor-not-allowed`}
-              >
-                {emp.isActive ? 'Active' : 'Suspended'}
-              </button>
-            </td>
-            <td className="px-6 py-4 whitespace-nowrap">
-              {emp.role !== 'OWNER' && currentUser.role === 'OWNER' && emp._id !== currentUser.userId ? (
-                <select
-                  value={emp.role}
-                  onChange={(e) => handleRoleChange(emp._id, e.target.value)}
-                  className="text-xs text-slate-600 font-bold bg-white border border-slate-200 rounded-lg p-1 outline-none"
+        {employees.map((emp) => {
+          const isSelf = emp._id === currentUserId;
+          const isActive = emp.status === 'ACTIVE';
+          return (
+            <tr key={emp._id} className="hover:bg-slate-50 transition-colors">
+              <td className="px-6 py-4 whitespace-nowrap">
+                <div className="flex flex-col">
+                  <span className="font-semibold text-slate-900 text-sm leading-snug">
+                    {emp.name} {isSelf && <span className="text-[10px] text-primary-500 font-bold ml-1">(You)</span>}
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-semibold mt-0.5 flex items-center gap-0.5">
+                    <Mail className="h-3 w-3" /> {emp.email}
+                  </span>
+                </div>
+              </td>
+              <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-500 font-semibold">
+                <span className="flex items-center gap-0.5"><Phone className="h-3 w-3" /> {emp.mobile}</span>
+              </td>
+              <td className="px-6 py-4 whitespace-nowrap select-none">
+                {getRoleBadge(emp.role)}
+              </td>
+              <td className="px-6 py-4 whitespace-nowrap">
+                <button
+                  onClick={() => handleToggleStatus(emp)}
+                  disabled={isSelf || emp.role === 'OWNER' || currentUser?.role !== 'OWNER'}
+                  className={`text-xs font-semibold px-2 py-0.5 rounded-lg border transition-colors select-none ${
+                    isActive
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100/50'
+                      : 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100/50'
+                  } disabled:opacity-80 disabled:cursor-not-allowed`}
                 >
-                  <option value="MANAGER">MANAGER</option>
-                  <option value="EMPLOYEE">EMPLOYEE</option>
-                </select>
-              ) : (
-                <span className="text-[10px] text-slate-400 font-semibold uppercase flex items-center gap-1 select-none">
-                  <Lock className="h-3 w-3" /> Locked
-                </span>
-              )}
-            </td>
-          </tr>
-        ))}
+                  {isActive ? 'Active' : emp.status || 'Suspended'}
+                </button>
+              </td>
+              <td className="px-6 py-4 whitespace-nowrap">
+                {emp.role !== 'OWNER' && currentUser?.role === 'OWNER' && !isSelf ? (
+                  <select
+                    value={emp.role}
+                    onChange={(e) => handleRoleChange(emp._id, e.target.value)}
+                    className="text-xs text-slate-600 font-bold bg-white border border-slate-200 rounded-lg p-1 outline-none"
+                  >
+                    <option value="MANAGER">MANAGER</option>
+                    <option value="EMPLOYEE">EMPLOYEE</option>
+                  </select>
+                ) : (
+                  <span className="text-[10px] text-slate-400 font-semibold uppercase flex items-center gap-1 select-none">
+                    <Lock className="h-3 w-3" /> Locked
+                  </span>
+                )}
+              </td>
+            </tr>
+          );
+        })}
       </Table>
 
-      {/* Invite Modal */}
       <Modal
         isOpen={isInviteModalOpen}
         onClose={() => setIsInviteModalOpen(false)}
@@ -212,8 +220,8 @@ export const EmployeesManager = () => {
               />
 
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 shrink-0">
-                <Button variant="outline" onClick={() => setIsInviteModalOpen(false)}>Cancel</Button>
-                <Button type="submit" variant="primary">Add Member</Button>
+                <Button type="button" variant="outline" onClick={() => setIsInviteModalOpen(false)}>Cancel</Button>
+                <Button type="submit" variant="primary" loading={isCreating}>Add Member</Button>
               </div>
             </Form>
           )}

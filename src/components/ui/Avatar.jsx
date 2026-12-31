@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 export const Avatar = ({
   src,
@@ -8,6 +8,10 @@ export const Avatar = ({
   ...props
 }) => {
   const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    setHasError(false);
+  }, [src]);
 
   const sizes = {
     sm: 'h-8 w-8 text-xs',

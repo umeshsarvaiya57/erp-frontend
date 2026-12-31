@@ -1,133 +1,123 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { Login } from '../pages/auth/Login';
-import { ForgotPassword } from '../pages/auth/ForgotPassword';
-import { ResetPassword } from '../pages/auth/ResetPassword';
-import { BusinessSetup } from '../pages/onboarding/BusinessSetup';
-import { Dashboard } from '../pages/dashboard/Dashboard';
-import { AdminDashboard } from '../pages/dashboard/AdminDashboard';
-import { ProductList } from '../pages/products/ProductList';
-import { ProductForm } from '../pages/products/ProductForm';
-import { CategoriesBrands } from '../pages/products/CategoriesBrands';
-import { InventoryHistory } from '../pages/inventory/InventoryHistory';
-import { CustomersSuppliers } from '../pages/customers/CustomersSuppliers';
-import { SalesList } from '../pages/sales/SalesList';
-import { SalesForm } from '../pages/sales/SalesForm';
-import { InvoicePrint } from '../pages/sales/InvoicePrint';
-import { PublicInvoiceView } from '../pages/public/PublicInvoiceView';
-import { PurchasesList } from '../pages/purchases/PurchasesList';
-import { PurchasesForm } from '../pages/purchases/PurchasesForm';
-import { LeadsManager } from '../pages/crm/LeadsManager';
-import { TimelineActivities } from '../pages/crm/TimelineActivities';
-import { EmployeesManager } from '../pages/employees/EmployeesManager';
-import { BusinessReports } from '../pages/reports/BusinessReports';
-import { BusinessProfile } from '../pages/settings/BusinessProfile';
-import { WhatsAppGatewaySettings } from '../pages/settings/WhatsAppGatewaySettings';
-import { BillFormatSettings } from '../pages/settings/BillFormatSettings';
 import { AppLayout } from '../components/layout/AppLayout';
 import { ProtectedRoute } from './ProtectedRoute';
 import { PublicRoute } from './PublicRoute';
+import { Loader } from '../components/ui/Loader';
+import { useAuth } from '../context/AuthContext';
+
+// Lazy-loaded pages for optimal initial bundle splitting
+const Login = lazy(() => import('../pages/auth/Login').then((m) => ({ default: m.Login || m.default })));
+const ForgotPassword = lazy(() => import('../pages/auth/ForgotPassword').then((m) => ({ default: m.ForgotPassword || m.default })));
+const ResetPassword = lazy(() => import('../pages/auth/ResetPassword').then((m) => ({ default: m.ResetPassword || m.default })));
+const BusinessSetup = lazy(() => import('../pages/onboarding/BusinessSetup').then((m) => ({ default: m.BusinessSetup || m.default })));
+const Dashboard = lazy(() => import('../pages/dashboard/Dashboard').then((m) => ({ default: m.Dashboard || m.default })));
+const AdminDashboard = lazy(() => import('../pages/dashboard/AdminDashboard').then((m) => ({ default: m.AdminDashboard || m.default })));
+const ProductList = lazy(() => import('../pages/products/ProductList').then((m) => ({ default: m.ProductList || m.default })));
+const ProductForm = lazy(() => import('../pages/products/ProductForm').then((m) => ({ default: m.ProductForm || m.default })));
+const CategoriesBrands = lazy(() => import('../pages/products/CategoriesBrands').then((m) => ({ default: m.CategoriesBrands || m.default })));
+const InventoryHistory = lazy(() => import('../pages/inventory/InventoryHistory').then((m) => ({ default: m.InventoryHistory || m.default })));
+const CustomersSuppliers = lazy(() => import('../pages/customers/CustomersSuppliers').then((m) => ({ default: m.CustomersSuppliers || m.default })));
+const SalesList = lazy(() => import('../pages/sales/SalesList').then((m) => ({ default: m.SalesList || m.default })));
+const SalesForm = lazy(() => import('../pages/sales/SalesForm').then((m) => ({ default: m.SalesForm || m.default })));
+const InvoicePrint = lazy(() => import('../pages/sales/InvoicePrint').then((m) => ({ default: m.InvoicePrint || m.default })));
+const PublicInvoiceView = lazy(() => import('../pages/public/PublicInvoiceView').then((m) => ({ default: m.PublicInvoiceView || m.default })));
+const PurchasesList = lazy(() => import('../pages/purchases/PurchasesList').then((m) => ({ default: m.PurchasesList || m.default })));
+const PurchasesForm = lazy(() => import('../pages/purchases/PurchasesForm').then((m) => ({ default: m.PurchasesForm || m.default })));
+const LeadsManager = lazy(() => import('../pages/crm/LeadsManager').then((m) => ({ default: m.LeadsManager || m.default })));
+const TimelineActivities = lazy(() => import('../pages/crm/TimelineActivities').then((m) => ({ default: m.TimelineActivities || m.default })));
+const EmployeesManager = lazy(() => import('../pages/employees/EmployeesManager').then((m) => ({ default: m.EmployeesManager || m.default })));
+const BusinessReports = lazy(() => import('../pages/reports/BusinessReports').then((m) => ({ default: m.BusinessReports || m.default })));
+const BusinessProfile = lazy(() => import('../pages/settings/BusinessProfile').then((m) => ({ default: m.BusinessProfile || m.default })));
+const WhatsAppGatewaySettings = lazy(() => import('../pages/settings/WhatsAppGatewaySettings').then((m) => ({ default: m.WhatsAppGatewaySettings || m.default })));
+const BillFormatSettings = lazy(() => import('../pages/settings/BillFormatSettings').then((m) => ({ default: m.BillFormatSettings || m.default })));
+
+const RoleAwareRedirect = () => {
+  const { user, loading, isAuthenticated } = useAuth();
+  if (loading) return <Loader fullscreen />;
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  return <Navigate to={user?.role === 'SUPER_ADMIN' ? '/admin/dashboard' : '/dashboard'} replace />;
+};
 
 export const AppRoutes = () => {
   return (
-    <Routes>
-      {/* Public Customer Routes (No Login Required) */}
-      <Route path="/public/invoices/:id" element={<PublicInvoiceView />} />
-      <Route path="/invoices/public/:id" element={<PublicInvoiceView />} />
+    <Suspense fallback={<Loader fullscreen />}>
+      <Routes>
+        {/* Public Customer Routes (No Login Required) */}
+        <Route path="/public/invoices/:id" element={<PublicInvoiceView />} />
+        <Route path="/invoices/public/:id" element={<PublicInvoiceView />} />
 
-      {/* Public Guest Auth Routes */}
-      <Route
-        path="/login"
-        element={
-          <PublicRoute>
-            <Login />
-          </PublicRoute>
-        }
-      />
-      <Route
-        path="/forgot-password"
-        element={
-          <PublicRoute>
-            <ForgotPassword />
-          </PublicRoute>
-        }
-      />
-      <Route
-        path="/reset-password"
-        element={
-          <PublicRoute>
-            <ResetPassword />
-          </PublicRoute>
-        }
-      />
+        {/* Public Guest Auth Routes */}
+        <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+        <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
+        <Route path="/reset-password" element={<PublicRoute><ResetPassword /></PublicRoute>} />
 
-      {/* Tenant Onboarding Setup */}
-      <Route
-        path="/business/setup"
-        element={
-          <ProtectedRoute>
-            <BusinessSetup />
-          </ProtectedRoute>
-        }
-      />
+        {/* Tenant Onboarding Setup */}
+        <Route
+          path="/business/setup"
+          element={
+            <ProtectedRoute blockSuperAdmin allowedRoles={['OWNER']}>
+              <BusinessSetup />
+            </ProtectedRoute>
+          }
+        />
 
-      {/* Protected Business Workspace Routes (wrapped in AppLayout) */}
-      <Route
-        element={
-          <ProtectedRoute>
-            <AppLayout />
-          </ProtectedRoute>
-        }
-      >
-        <Route path="/dashboard" element={<Dashboard />} />
-        
-        {/* ERP: Products & Inventory Modules */}
-        <Route path="/products" element={<ProductList />} />
-        <Route path="/products/new" element={<ProductForm />} />
-        <Route path="/products/:id/edit" element={<ProductForm />} />
-        <Route path="/categories" element={<CategoriesBrands />} />
-        <Route path="/inventory" element={<InventoryHistory />} />
+        {/* Protected Business Workspace Routes */}
+        <Route
+          element={
+            <ProtectedRoute blockSuperAdmin>
+              <AppLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/dashboard" element={<Dashboard />} />
 
-        {/* CRM: Customers & Suppliers Modules */}
-        <Route path="/customers" element={<CustomersSuppliers />} />
-        
-        {/* CRM: Leads & Timeline Activity */}
-        <Route path="/leads" element={<LeadsManager />} />
-        <Route path="/activities" element={<TimelineActivities />} />
+          {/* ERP: Products & Inventory */}
+          <Route path="/products" element={<ProtectedRoute requiredPermission="products.view"><ProductList /></ProtectedRoute>} />
+          <Route path="/products/new" element={<ProtectedRoute requiredPermission="products.create"><ProductForm /></ProtectedRoute>} />
+          <Route path="/products/:id/edit" element={<ProtectedRoute requiredPermission="products.update"><ProductForm /></ProtectedRoute>} />
+          <Route path="/categories" element={<ProtectedRoute requiredPermission="products.view"><CategoriesBrands /></ProtectedRoute>} />
+          <Route path="/inventory" element={<ProtectedRoute requiredPermission="inventory.view"><InventoryHistory /></ProtectedRoute>} />
 
-        {/* ERP: Sales & Billing Invoices */}
-        <Route path="/sales" element={<SalesList />} />
-        <Route path="/sales/new" element={<SalesForm />} />
-        <Route path="/invoices/:id" element={<InvoicePrint />} />
+          {/* CRM */}
+          <Route path="/customers" element={<ProtectedRoute requiredPermission="customers.view"><CustomersSuppliers /></ProtectedRoute>} />
+          <Route path="/leads" element={<ProtectedRoute requiredPermission="crm.view"><LeadsManager /></ProtectedRoute>} />
+          <Route path="/activities" element={<ProtectedRoute requiredPermission="crm.view"><TimelineActivities /></ProtectedRoute>} />
 
-        {/* ERP: Purchases Modules */}
-        <Route path="/purchases" element={<PurchasesList />} />
-        <Route path="/purchases/new" element={<PurchasesForm />} />
+          {/* Sales */}
+          <Route path="/sales" element={<ProtectedRoute requiredPermission="sales.view"><SalesList /></ProtectedRoute>} />
+          <Route path="/sales/new" element={<ProtectedRoute requiredPermission="sales.create"><SalesForm /></ProtectedRoute>} />
+          <Route path="/invoices/:id" element={<ProtectedRoute requiredPermission="sales.view"><InvoicePrint /></ProtectedRoute>} />
 
-        {/* Finance & Reports */}
-        <Route path="/gst" element={<BusinessReports />} />
-        <Route path="/reports" element={<BusinessReports />} />
+          {/* Purchases */}
+          <Route path="/purchases" element={<ProtectedRoute requiredPermission="purchases.view"><PurchasesList /></ProtectedRoute>} />
+          <Route path="/purchases/new" element={<ProtectedRoute requiredPermission="purchases.create"><PurchasesForm /></ProtectedRoute>} />
 
-        {/* Management & Settings */}
-        <Route path="/employees" element={<EmployeesManager />} />
-        <Route path="/settings/business" element={<BusinessProfile />} />
-        <Route path="/settings/whatsapp" element={<WhatsAppGatewaySettings />} />
-        <Route path="/settings/bill-format" element={<BillFormatSettings />} />
-      </Route>
+          {/* Finance & Reports */}
+          <Route path="/gst" element={<ProtectedRoute requiredPermission="reports.view"><BusinessReports /></ProtectedRoute>} />
+          <Route path="/reports" element={<ProtectedRoute requiredPermission="reports.view"><BusinessReports /></ProtectedRoute>} />
 
-      {/* Super Admin Management Workspace */}
-      <Route
-        path="/admin/dashboard"
-        element={
-          <ProtectedRoute>
-            <AdminDashboard />
-          </ProtectedRoute>
-        }
-      />
+          {/* Management & Settings */}
+          <Route path="/employees" element={<ProtectedRoute requiredPermission="employees.view"><EmployeesManager /></ProtectedRoute>} />
+          <Route path="/settings/business" element={<ProtectedRoute allowedRoles={['OWNER']} requiredPermission="settings.update"><BusinessProfile /></ProtectedRoute>} />
+          <Route path="/settings/whatsapp" element={<ProtectedRoute allowedRoles={['OWNER']} requiredPermission="settings.update"><WhatsAppGatewaySettings /></ProtectedRoute>} />
+          <Route path="/settings/bill-format" element={<ProtectedRoute allowedRoles={['OWNER']} requiredPermission="settings.update"><BillFormatSettings /></ProtectedRoute>} />
+        </Route>
 
-      {/* Fallback Redirect */}
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
-    </Routes>
+        {/* Super Admin Management Workspace */}
+        <Route
+          path="/admin/dashboard"
+          element={
+            <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+              <AdminDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Role-aware Fallback Redirect */}
+        <Route path="*" element={<RoleAwareRedirect />} />
+      </Routes>
+    </Suspense>
   );
 };
 

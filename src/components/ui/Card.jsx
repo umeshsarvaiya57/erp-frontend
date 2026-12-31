@@ -4,23 +4,26 @@ export const Card = ({
   title,
   subtitle,
   extra,
+  headerAction,
   className = '',
   bodyClassName = '',
   children,
   ...props
 }) => {
+  const rightSlot = extra ?? headerAction;
+  const TitleTag = typeof title === 'string' ? 'h3' : 'div';
   return (
     <div
       className={`bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden ${className}`}
       {...props}
     >
-      {(title || subtitle || extra) && (
+      {(title || subtitle || rightSlot) && (
         <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between gap-4 flex-wrap">
           <div>
-            {title && <h3 className="text-base font-semibold text-slate-900">{title}</h3>}
+            {title && <TitleTag className="text-base font-semibold text-slate-900">{title}</TitleTag>}
             {subtitle && <p className="text-xs text-slate-500 mt-1">{subtitle}</p>}
           </div>
-          {extra && <div className="flex items-center gap-2">{extra}</div>}
+          {rightSlot && <div className="flex items-center gap-2">{rightSlot}</div>}
         </div>
       )}
       <div className={`p-6 ${bodyClassName}`}>

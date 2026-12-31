@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Formik, Form } from 'formik';
-import { Upload, Briefcase, MapPin, Settings2, FileText, Globe } from 'lucide-react';
+import { Upload, Briefcase, MapPin, Settings2 } from 'lucide-react';
 import { businessSetupSchema } from '../../validations/businessValidation';
 import { Button } from '../../components/ui/Button';
 import { TextField } from '../../components/ui/TextField';
@@ -9,9 +9,9 @@ import { Select } from '../../components/ui/Select';
 import { TextArea } from '../../components/ui/TextArea';
 import { Card } from '../../components/ui/Card';
 import { Avatar } from '../../components/ui/Avatar';
-import { Label } from '../../components/ui/Label';
 import { useBusiness } from '../../hooks/useBusiness';
 import { useAuth } from '../../hooks/useAuth';
+import { resolveAssetUrl } from '../../utils/formatters';
 
 export const BusinessSetup = () => {
   const navigate = useNavigate();
@@ -91,7 +91,7 @@ export const BusinessSetup = () => {
               <Card title="Business Logo" subtitle="Upload your company or shop logo">
                 <div className="flex items-center gap-6 flex-wrap">
                   <Avatar
-                    src={values.logo ? (values.logo.startsWith('/') ? `${import.meta.env.VITE_BACKEND_URL}${values.logo}` : values.logo) : ''}
+                    src={resolveAssetUrl(values.logo)}
                     name={values.name || 'Business'}
                     size="xl"
                   />

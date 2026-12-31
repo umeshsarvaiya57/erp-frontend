@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShoppingCart, Plus } from 'lucide-react';
+import { ShoppingCart, Plus, RefreshCw } from 'lucide-react';
 import { usePurchases } from '../../hooks/usePurchases';
+import { useDebounce } from '../../hooks/useDebounce';
+import { formatCurrency } from '../../utils/formatters';
 import { Table } from '../../components/ui/Table';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
+import { Badge } from '../../components/ui/Badge';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { Pagination } from '../../components/ui/Pagination';
 
@@ -12,12 +15,19 @@ export const PurchasesList = () => {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 300);
 
-  const { purchases, pagination, isLoading } = usePurchases({
+  const { purchases, pagination, isLoading, cancelPurchase, cancellingId } = usePurchases({
     page,
     limit: 10,
-    search,
+    search: debouncedSearch,
   });
+
+  const handleCancelPurchase = (id, poNumber) => {
+    if (confirm(`Cancel and reverse Purchase Order ${poNumber}? This deducts purchased stock and reverses supplier due balance.`)) {
+      cancelPurchase(id);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -50,7 +60,7 @@ export const PurchasesList = () => {
       </Card>
 
       <Table
-        headers={['PO Number', 'Supplier Name', 'Grand Total', 'Paid', 'Due Amount', 'Payment', 'Date']}
+        headers={['PO Number', 'Supplier Name', 'Grand Total', 'Paid', 'Due Amount', 'Payment', 'Status', 'Date', 'Actions']}
         loading={isLoading}
       >
         {purchases.map((pur) => (
@@ -65,14 +75,14 @@ export const PurchasesList = () => {
               </div>
             </td>
             <td className="px-6 py-4 whitespace-nowrap font-semibold text-slate-900">
-              ₹ {pur.grandTotal.toFixed(2)}
+              ₹ {formatCurrency(pur.grandTotal)}
             </td>
             <td className="px-6 py-4 whitespace-nowrap font-medium text-slate-600">
-              ₹ {pur.paidAmount.toFixed(2)}
+              ₹ {formatCurrency(pur.paidAmount)}
             </td>
             <td className="px-6 py-4 whitespace-nowrap">
-              {pur.dueAmount > 0 ? (
-                <span className="font-bold text-red-500">₹ {pur.dueAmount.toFixed(2)}</span>
+              {Number(pur.dueAmount || 0) > 0 ? (
+                <span className="font-bold text-red-500">₹ {formatCurrency(pur.dueAmount)}</span>
               ) : (
                 <span className="font-medium text-slate-400">-</span>
               )}
@@ -80,14 +90,33 @@ export const PurchasesList = () => {
             <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-500 font-bold">
               {pur.paymentMethod}
             </td>
+            <td className="px-6 py-4 whitespace-nowrap">
+              <Badge variant={pur.status === 'COMPLETED' ? 'success' : pur.status === 'CANCELLED' ? 'danger' : 'warning'}>
+                {pur.status || 'COMPLETED'}
+              </Badge>
+            </td>
             <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-500 font-medium">
               {new Date(pur.createdAt).toLocaleDateString()}
+            </td>
+            <td className="px-6 py-4 whitespace-nowrap">
+              {pur.status === 'COMPLETED' && (
+                <Button
+                  variant="text"
+                  size="sm"
+                  startIcon={<RefreshCw className="h-4 w-4" />}
+                  onClick={() => handleCancelPurchase(pur._id, pur.purchaseNumber)}
+                  className="text-red-500 hover:bg-red-50 hover:text-red-700"
+                  loading={cancellingId === pur._id}
+                >
+                  Return
+                </Button>
+              )}
             </td>
           </tr>
         ))}
         {purchases.length === 0 && !isLoading && (
           <tr>
-            <td colSpan="7" className="px-6 py-12 text-center text-slate-400 font-medium">
+            <td colSpan="9" className="px-6 py-12 text-center text-slate-400 font-medium">
               No purchase orders recorded yet. Click "New Purchase Order" to register one.
             </td>
           </tr>

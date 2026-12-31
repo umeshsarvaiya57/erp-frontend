@@ -12,8 +12,9 @@ export const ForgotPassword = () => {
   const { forgotPassword, isSendingReset } = useAuth();
 
   const handleSubmit = (values, { resetForm }) => {
-    forgotPassword(values.email);
-    resetForm();
+    forgotPassword(values.email, {
+      onSuccess: () => resetForm()
+    });
   };
 
   return (

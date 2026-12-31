@@ -7,14 +7,14 @@ export const Loader = ({
 }) => {
   const sizes = {
     sm: 'h-5 w-5 border-2',
-    md: 'h-8 w-8 border-3',
+    md: 'h-8 w-8 border-[3px]',
     lg: 'h-12 w-12 border-4',
   };
 
   const spinner = (
     <div
       className={`
-        animate-spin rounded-full border-t-primary-500 border-r-transparent border-b-transparent border-l-transparent border-slate-200
+        animate-spin rounded-full border-t-primary-500 border-r-transparent border-b-transparent border-l-transparent
         ${sizes[size] || sizes.md}
         ${className}
       `}

@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { 
-  FileDown, 
-  Printer, 
-  Sparkles, 
-  CheckCircle2, 
-  AlertCircle, 
+import {
+  FileDown,
+  Printer,
+  Sparkles,
+  CheckCircle2,
+  AlertCircle,
   Receipt,
   FileText
 } from 'lucide-react';
@@ -13,8 +13,8 @@ import { usePublicSale } from '../../hooks/useSales';
 import { Loader } from '../../components/ui/Loader';
 import { Button } from '../../components/ui/Button';
 import { downloadInvoicePDF } from '../../utils/pdfGenerator';
-import { toast } from '../../components/ui/toast/toastService';
 import { ThermalReceipt } from '../../components/sales/ThermalReceipt';
+import { resolveAssetUrl } from '../../utils/formatters';
 
 export const PublicInvoiceView = () => {
   const { id } = useParams();
@@ -24,35 +24,40 @@ export const PublicInvoiceView = () => {
 
   const { sale, isLoading, isError, error } = usePublicSale(id);
   const [isDownloading, setIsDownloading] = useState(false);
+  const autoActionRanRef = useRef(false);
 
-  // Bill Format state
-  const [billType, setBillType] = useState(() => {
-    return localStorage.getItem('erp_default_bill_type') || 'THERMAL';
-  });
+  const billSettings = sale?.businessId?.billSettings || {};
+  const [billType, setBillType] = useState('A4');
 
-  // Auto trigger download or print if query param is passed
-  React.useEffect(() => {
-    if (sale) {
-      if (autoDownload) {
-        handleDownloadPDF();
-      } else if (autoPrint) {
-        setTimeout(() => window.print(), 600);
-      }
+  useEffect(() => {
+    if (billSettings.defaultBillType === 'THERMAL' || billSettings.defaultBillType === 'A4') {
+      setBillType(billSettings.defaultBillType);
     }
-  }, [sale, autoDownload, autoPrint]);
+  }, [billSettings.defaultBillType]);
 
   const handleDownloadPDF = async () => {
     setIsDownloading(true);
     try {
       const el = document.getElementById('public-invoice-printable');
       await downloadInvoicePDF(sale, sale?.businessId, el);
-    } catch (err) {
-      console.error('PDF download error:', err);
-      toast.error('Failed to download PDF invoice.');
+    } catch {
+      // Toast already handled inside downloadInvoicePDF
     } finally {
       setIsDownloading(false);
     }
   };
+
+  useEffect(() => {
+    if (!sale || autoActionRanRef.current) return;
+    if (autoDownload) {
+      autoActionRanRef.current = true;
+      handleDownloadPDF();
+    } else if (autoPrint) {
+      autoActionRanRef.current = true;
+      const timer = setTimeout(() => window.print(), 600);
+      return () => clearTimeout(timer);
+    }
+  }, [sale, autoDownload, autoPrint]);
 
   if (isLoading) {
     return (
@@ -83,10 +88,7 @@ export const PublicInvoiceView = () => {
 
   const business = sale.businessId || {};
   const customer = sale.customerId || {};
-  const backendUrl = import.meta.env.VITE_BACKEND_URL;
-  const logoUrl = business.logo
-    ? business.logo.startsWith('http') ? business.logo : `${backendUrl}${business.logo}`
-    : null;
+  const logoUrl = resolveAssetUrl(business.logo) || null;
 
   const isPaid = (sale.dueAmount || 0) <= 0;
 
@@ -170,7 +172,9 @@ export const PublicInvoiceView = () => {
               <ThermalReceipt
                 sale={sale}
                 business={sale?.businessId}
-                cashierName={localStorage.getItem('erp_thermal_cashier') || 'PRAYOSHA'}
+                cashierName={billSettings.cashierName || ''}
+                showQR={billSettings.showQR !== false}
+                terms={Array.isArray(billSettings.terms) && billSettings.terms.length > 0 ? billSettings.terms : undefined}
                 printableId="public-thermal-bill"
               />
             </div>

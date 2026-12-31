@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { reportApi } from '../api/reportApi';
 
-export const useReports = () => {
+export const useReports = (filters = {}) => {
   const financialQuery = useQuery({
-    queryKey: ['reports-financial'],
-    queryFn: () => reportApi.getFinancialReport(),
+    queryKey: ['reports-financial', filters],
+    queryFn: () => reportApi.getFinancialReport(filters),
     select: (res) => res.data,
   });
 

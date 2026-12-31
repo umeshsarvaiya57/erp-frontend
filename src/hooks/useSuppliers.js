@@ -2,18 +2,21 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supplierApi } from '../api/supplierApi';
 import { toast } from '../components/ui/toast/toastService';
 
-export const useSuppliers = (filters = {}) => {
+export const useSuppliers = (filters = {}, options = {}) => {
   const queryClient = useQueryClient();
+  const { enabled = true } = options;
 
   const suppliersQuery = useQuery({
     queryKey: ['suppliers', filters],
     queryFn: () => supplierApi.getSuppliers(filters),
+    enabled,
   });
 
   const createMutation = useMutation({
     mutationFn: supplierApi.createSupplier,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['suppliers'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       toast.success('Supplier registered successfully.');
     },
     onError: (err) => {
@@ -23,9 +26,10 @@ export const useSuppliers = (filters = {}) => {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => supplierApi.updateSupplier(id, data),
-    onSuccess: (res, variables) => {
+    onSuccess: (_res, variables) => {
       queryClient.invalidateQueries({ queryKey: ['suppliers'] });
       queryClient.invalidateQueries({ queryKey: ['supplier', variables.id] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       toast.success('Supplier updated successfully.');
     },
     onError: (err) => {
@@ -35,8 +39,10 @@ export const useSuppliers = (filters = {}) => {
 
   const deleteMutation = useMutation({
     mutationFn: supplierApi.deleteSupplier,
-    onSuccess: () => {
+    onSuccess: (_res, id) => {
       queryClient.invalidateQueries({ queryKey: ['suppliers'] });
+      queryClient.invalidateQueries({ queryKey: ['supplier', id] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       toast.success('Supplier deleted successfully.');
     },
     onError: (err) => {
@@ -50,7 +56,7 @@ export const useSuppliers = (filters = {}) => {
     isLoading: suppliersQuery.isLoading,
     isError: suppliersQuery.isError,
     refetch: suppliersQuery.refetch,
-    
+
     createSupplier: createMutation.mutate,
     isCreating: createMutation.isPending,
     updateSupplier: updateMutation.mutate,
@@ -74,4 +80,5 @@ export const useSupplier = (id) => {
     isError: supplierQuery.isError,
   };
 };
+
 export default useSuppliers;

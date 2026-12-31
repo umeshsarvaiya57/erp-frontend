@@ -1,37 +1,68 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Formik, Form, FieldArray } from 'formik';
-import { ShoppingBag, Plus, Trash2, ArrowLeft, AlertTriangle, QrCode } from 'lucide-react';
+import { ShoppingBag, Plus, Trash2, ArrowLeft, AlertTriangle, QrCode, UserPlus, Search, History, CheckCircle2 } from 'lucide-react';
 import { saleSchema } from '../../validations/saleValidation';
+import { customerSchema } from '../../validations/customerValidation';
 import { useSales } from '../../hooks/useSales';
 import { useProducts } from '../../hooks/useProducts';
-import { useCustomers } from '../../hooks/useCustomers';
+import { useCustomers, useCustomer } from '../../hooks/useCustomers';
+import { useDebounce } from '../../hooks/useDebounce';
 import { useAuth } from '../../hooks/useAuth';
+import { hasPermission } from '../../utils/permissions';
+import { formatCurrency } from '../../utils/formatters';
+import { CustomerLedgerDrawer } from '../../components/customers/CustomerLedgerDrawer';
 import { Button } from '../../components/ui/Button';
 import { TextField } from '../../components/ui/TextField';
 import { Select } from '../../components/ui/Select';
 import { Card } from '../../components/ui/Card';
+import { Badge } from '../../components/ui/Badge';
+import { Modal } from '../../components/ui/Modal';
 import { toast } from '../../components/ui/toast/toastService';
 
 export const SalesForm = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const preselectedCustomerId = searchParams.get('customerId') || '';
   const { user } = useAuth();
   const [scanInput, setScanInput] = useState('');
+  const [customerLookupQuery, setCustomerLookupQuery] = useState('');
+  const debouncedLookupQuery = useDebounce(customerLookupQuery.trim(), 250);
+  const [isAddCustomerOpen, setIsAddCustomerOpen] = useState(false);
+  const [prefillCustomer, setPrefillCustomer] = useState({ name: '', mobile: '' });
+  const [addedCustomer, setAddedCustomer] = useState(null);
+  const [ledgerCustomerId, setLedgerCustomerId] = useState(null);
+  const audioCtxRef = useRef(null);
+  const setInvoiceFieldValueRef = useRef(null);
+  const lastAutoMatchedMobileRef = useRef('');
 
-  // Synthesize a retail barcode beep sound out-of-the-box
+  useEffect(() => {
+    return () => {
+      if (audioCtxRef.current) {
+        audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
+    };
+  }, []);
+
   const playBeep = () => {
     try {
-      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const audioCtx = audioCtxRef.current;
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       const oscillator = audioCtx.createOscillator();
       const gainNode = audioCtx.createGain();
       oscillator.connect(gainNode);
       gainNode.connect(audioCtx.destination);
       oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(1000, audioCtx.currentTime); // 1000Hz frequency
+      oscillator.frequency.setValueAtTime(1000, audioCtx.currentTime);
       gainNode.gain.setValueAtTime(0.08, audioCtx.currentTime);
       oscillator.start();
-      oscillator.stop(audioCtx.currentTime + 0.08); // beep for 80ms
+      oscillator.stop(audioCtx.currentTime + 0.08);
     } catch (err) {
       console.warn('AudioContext beep failed:', err);
     }
@@ -39,20 +70,23 @@ export const SalesForm = () => {
 
   const handleBarcodeScan = (e, values, setFieldValue) => {
     if (e.key === 'Enter') {
-      e.preventDefault(); // Stop normal form submit
-      const code = scanInput.trim();
+      e.preventDefault();
+      const code = scanInput.trim().toLowerCase();
       if (!code) return;
 
-      const product = products.find(p => p.barcode === code || p.sku.toLowerCase() === code.toLowerCase());
+      const product = products.find(
+        (p) =>
+          (p.barcode || '').trim().toLowerCase() === code ||
+          (p.sku || '').trim().toLowerCase() === code
+      );
       if (product) {
         const existingIndex = values.items.findIndex(item => item.productId === product._id);
-        
+
         if (existingIndex !== -1) {
           const currentQty = Number(values.items[existingIndex].quantity) || 0;
           setFieldValue(`items.${existingIndex}.quantity`, currentQty + 1);
           toast.success(`Incremented quantity for ${product.name}`);
         } else {
-          // If first item row is completely empty, replace it
           const firstItem = values.items[0];
           if (values.items.length === 1 && !firstItem.productId) {
             setFieldValue('items.0.productId', product._id);
@@ -68,23 +102,90 @@ export const SalesForm = () => {
         }
         playBeep();
       } else {
-        toast.error(`Product with Barcode/SKU "${code}" not found.`);
+        toast.error(`Product with Barcode/SKU "${scanInput.trim()}" not found.`);
       }
-      setScanInput(''); // Clear input
+      setScanInput('');
     }
   };
 
-  // Queries for selectors
-  const { products, isLoading: isProductsLoading } = useProducts({ limit: 100 });
-  const { customers, isLoading: isCustomersLoading } = useCustomers({ limit: 100 });
-  const { createSale, isCreating } = useSales();
+  // Queries for selectors (skip unused sales list fetch)
+  const { products } = useProducts({ limit: 100 });
+  const { customers, createCustomer, isCreating: isCreatingCustomer } = useCustomers({ limit: 100 });
+  const { customer: preselectedCustomer } = useCustomer(preselectedCustomerId);
+  const shouldRunLookup = debouncedLookupQuery.length >= 2;
+  const { customers: lookupResults, isFetching: isSearchingCustomer } = useCustomers(
+    { search: debouncedLookupQuery, limit: 10 },
+    { enabled: shouldRunLookup }
+  );
+  const { createSale, isCreating } = useSales({}, { enabled: false });
+
+  const canCreateCustomer = hasPermission(user, 'customers.create');
+
+  const allCustomers = useMemo(() => {
+    const map = new Map();
+    for (const c of customers) map.set(c._id, c);
+    for (const c of lookupResults) map.set(c._id, c);
+    if (preselectedCustomer?._id) map.set(preselectedCustomer._id, preselectedCustomer);
+    if (addedCustomer?._id) map.set(addedCustomer._id, addedCustomer);
+    return [...map.values()];
+  }, [customers, lookupResults, preselectedCustomer, addedCustomer]);
+
+  // Auto-select customer if user enters an exact 10-digit mobile number matching an existing record
+  useEffect(() => {
+    const digitsOnly = debouncedLookupQuery.replace(/\D/g, '');
+    if (digitsOnly.length === 10 && lastAutoMatchedMobileRef.current !== digitsOnly) {
+      const exactMatch = allCustomers.find((c) => c.mobile === digitsOnly);
+      if (exactMatch) {
+        lastAutoMatchedMobileRef.current = digitsOnly;
+        setInvoiceFieldValueRef.current?.('customerId', exactMatch._id);
+        toast.info(`Selected existing customer: ${exactMatch.name}`);
+      }
+    }
+  }, [debouncedLookupQuery, allCustomers]);
+
+  const openQuickAddWithQuery = (rawQuery = '') => {
+    const trimmed = rawQuery.trim();
+    const digitsOnly = trimmed.replace(/\D/g, '');
+    if (digitsOnly.length >= 6 && /^[0-9+\s-]+$/.test(trimmed)) {
+      setPrefillCustomer({ name: '', mobile: digitsOnly.slice(-10) });
+    } else {
+      setPrefillCustomer({ name: trimmed, mobile: '' });
+    }
+    setIsAddCustomerOpen(true);
+  };
+
+  const handleQuickAddCustomer = (values, { resetForm }) => {
+    const payload = {
+      name: values.name.trim(),
+      mobile: values.mobile.trim(),
+      email: values.email?.trim() || undefined,
+      city: values.city?.trim() || undefined,
+      state: values.state?.trim() || undefined,
+      address: values.address?.trim() || undefined,
+      gstNumber: values.gstNumber?.trim() ? values.gstNumber.trim().toUpperCase() : undefined,
+    };
+
+    createCustomer(payload, {
+      onSuccess: (res) => {
+        const newCustomer = res?.data;
+        if (newCustomer?._id) {
+          setAddedCustomer(newCustomer);
+          setInvoiceFieldValueRef.current?.('customerId', newCustomer._id);
+          setCustomerLookupQuery('');
+        }
+        setIsAddCustomerOpen(false);
+        setPrefillCustomer({ name: '', mobile: '' });
+        resetForm();
+      },
+    });
+  };
 
   const handleFormSubmit = (values) => {
     createSale(values, {
       onSuccess: (res) => {
         const saleId = res?.data?._id || res?._id || res?.data?.data?._id;
         if (saleId) {
-          navigate(`/invoices/${saleId}?whatsapp=true`);
+          navigate(`/invoices/${saleId}`);
         } else {
           navigate('/sales');
         }
@@ -97,7 +198,7 @@ export const SalesForm = () => {
   };
 
   const getCustomerLookup = (customerId) => {
-    return customers.find(c => c._id === customerId);
+    return allCustomers.find(c => c._id === customerId);
   };
 
   // Recalculates all subtotal, discount, GST taxes dynamically in the frontend layout
@@ -172,7 +273,7 @@ export const SalesForm = () => {
 
       <Formik
         initialValues={{
-          customerId: '',
+          customerId: preselectedCustomerId,
           items: [{ productId: '', quantity: 1, discount: 0 }],
           paidAmount: 0,
           paymentMethod: 'CASH',
@@ -182,23 +283,158 @@ export const SalesForm = () => {
         onSubmit={handleFormSubmit}
       >
         {({ values, errors, touched, handleChange, handleBlur, setFieldValue }) => {
+          setInvoiceFieldValueRef.current = setFieldValue;
           const summary = calculateInvoiceSummary(values);
+          const selectedCustomer = getCustomerLookup(values.customerId);
 
           return (
             <Form className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Left Form Panel: Client and Item lists */}
               <div className="lg:col-span-2 space-y-6">
-                <Card title="Billing Details" subtitle="Identify the customer client">
-                  <Select
-                    label="Select Customer Account"
-                    name="customerId"
-                    value={values.customerId}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    options={customers.map(c => ({ value: c._id, label: `${c.name} (${c.mobile})` }))}
-                    error={touched.customerId && errors.customerId}
-                    required
-                  />
+                <Card
+                  title="Billing Details"
+                  subtitle="Search by mobile number to avoid duplicate customers"
+                  extra={
+                    canCreateCustomer && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        startIcon={<UserPlus className="h-4 w-4 text-primary-600" />}
+                        onClick={() => openQuickAddWithQuery(customerLookupQuery)}
+                      >
+                        Add Customer
+                      </Button>
+                    )
+                  }
+                >
+                  <div className="space-y-4">
+                    {/* Live mobile/name lookup */}
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-slate-700 block">
+                        Find Existing Customer by Mobile / Name
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="text"
+                          value={customerLookupQuery}
+                          onChange={(e) => {
+                            lastAutoMatchedMobileRef.current = '';
+                            setCustomerLookupQuery(e.target.value);
+                          }}
+                          placeholder="Type 10-digit mobile or customer name..."
+                          className="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 focus:bg-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 rounded-xl outline-none font-medium text-slate-800 placeholder-slate-400 transition-colors"
+                        />
+                        <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      </div>
+
+                      {shouldRunLookup && (
+                        <div className="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
+                          {isSearchingCustomer ? (
+                            <span className="text-xs text-slate-500 font-medium block">Searching existing customers...</span>
+                          ) : lookupResults.length > 0 ? (
+                            <div className="flex flex-wrap gap-2">
+                              {lookupResults.map((c) => {
+                                const isSelected = values.customerId === c._id;
+                                return (
+                                  <button
+                                    key={c._id}
+                                    type="button"
+                                    onClick={() => {
+                                      setFieldValue('customerId', c._id);
+                                      toast.info(`Selected: ${c.name}`);
+                                    }}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors flex items-center gap-1.5 ${
+                                      isSelected
+                                        ? 'bg-emerald-600 text-white border-emerald-600'
+                                        : 'bg-white text-slate-700 border-slate-200 hover:border-primary-400'
+                                    }`}
+                                  >
+                                    {isSelected && <CheckCircle2 className="h-3.5 w-3.5" />}
+                                    <span>{c.name} ({c.mobile})</span>
+                                    {Number(c.balance || 0) > 0 && (
+                                      <span className={`text-[10px] font-bold ${isSelected ? 'text-emerald-100' : 'text-red-500'}`}>
+                                        • Due ₹{formatCurrency(c.balance)}
+                                      </span>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <span className="text-xs text-slate-500 font-medium">
+                                No existing customer matches &ldquo;{debouncedLookupQuery}&rdquo;.
+                              </span>
+                              {canCreateCustomer && (
+                                <Button
+                                  type="button"
+                                  variant="primary"
+                                  size="sm"
+                                  startIcon={<UserPlus className="h-3.5 w-3.5" />}
+                                  onClick={() => openQuickAddWithQuery(debouncedLookupQuery)}
+                                >
+                                  Add &ldquo;{debouncedLookupQuery}&rdquo;
+                                </Button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <Select
+                      label="Select Customer Account"
+                      name="customerId"
+                      value={values.customerId}
+                      onChange={handleChange}
+                      onBlur={handleBlur}
+                      options={allCustomers.map(c => ({
+                        value: c._id,
+                        label: `${c.name} (${c.mobile})${c.isActive === false ? ' [Inactive]' : ''}`
+                      }))}
+                      error={touched.customerId && errors.customerId}
+                      required
+                    />
+
+                    {/* Selected customer account status & quick ledger link */}
+                    {selectedCustomer && (
+                      <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl flex items-center justify-between gap-3 flex-wrap">
+                        <div className="text-xs space-y-0.5">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-slate-900">{selectedCustomer.name}</span>
+                            <span className="text-slate-600 font-medium">{selectedCustomer.mobile}</span>
+                            {selectedCustomer.isActive === false && (
+                              <Badge variant="danger">Inactive</Badge>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-3 flex-wrap text-[11px] font-semibold text-slate-600">
+                            <span>
+                              Due Balance:{' '}
+                              <span className={Number(selectedCustomer.balance || 0) > 0 ? 'text-red-600 font-bold' : 'text-emerald-700 font-bold'}>
+                                ₹{formatCurrency(selectedCustomer.balance)}
+                              </span>
+                            </span>
+                            {Number(selectedCustomer.creditLimit || 0) > 0 && (
+                              <span>Credit Limit: ₹{formatCurrency(selectedCustomer.creditLimit)}</span>
+                            )}
+                            {selectedCustomer.state && <span>State: {selectedCustomer.state}</span>}
+                            {selectedCustomer.gstNumber && <span>GSTIN: {selectedCustomer.gstNumber}</span>}
+                          </div>
+                        </div>
+
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          startIcon={<History className="h-3.5 w-3.5 text-primary-600" />}
+                          onClick={() => setLedgerCustomerId(selectedCustomer._id)}
+                        >
+                          View History
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 </Card>
 
                 {/* Items selection FieldArray */}
@@ -409,10 +645,17 @@ export const SalesForm = () => {
                       variant="primary"
                       className="w-full py-3 text-sm"
                       loading={isCreating}
-                      disabled={values.items.some(item => {
-                        const prod = getProductLookup(item.productId);
-                        return prod && prod.quantity < item.quantity;
-                      })}
+                      disabled={(() => {
+                        const qtyTotals = {};
+                        for (const item of values.items) {
+                          if (!item.productId) continue;
+                          qtyTotals[item.productId] = (qtyTotals[item.productId] || 0) + (Number(item.quantity) || 0);
+                        }
+                        return Object.entries(qtyTotals).some(([pid, totalQty]) => {
+                          const prod = getProductLookup(pid);
+                          return prod && prod.quantity < totalQty;
+                        });
+                      })()}
                     >
                       Record Sale & Generate Invoice
                     </Button>
@@ -423,6 +666,122 @@ export const SalesForm = () => {
           );
         }}
       </Formik>
+
+      {/* Quick Add Customer Modal */}
+      <Modal
+        isOpen={isAddCustomerOpen}
+        onClose={() => {
+          setIsAddCustomerOpen(false);
+          setPrefillCustomer({ name: '', mobile: '' });
+        }}
+        title="Add New Customer"
+        size="md"
+      >
+        <Formik
+          initialValues={{
+            name: prefillCustomer.name,
+            mobile: prefillCustomer.mobile,
+            email: '',
+            city: '',
+            state: '',
+            gstNumber: '',
+            address: '',
+          }}
+          enableReinitialize
+          validationSchema={customerSchema}
+          onSubmit={handleQuickAddCustomer}
+        >
+          {({ values, errors, touched, handleChange, handleBlur, setFieldValue }) => (
+            <Form className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <TextField
+                  label="Customer Name"
+                  name="name"
+                  value={values.name}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  placeholder="e.g. Ramesh Kumar"
+                  error={touched.name && errors.name}
+                  required
+                />
+                <TextField
+                  label="Mobile Number"
+                  name="mobile"
+                  value={values.mobile}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  placeholder="10-digit number"
+                  error={touched.mobile && errors.mobile}
+                  required
+                />
+                <TextField
+                  label="Email Address"
+                  name="email"
+                  type="email"
+                  value={values.email}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  placeholder="name@mail.com"
+                  error={touched.email && errors.email}
+                />
+                <TextField
+                  label="GSTIN Number"
+                  name="gstNumber"
+                  value={values.gstNumber}
+                  onChange={(e) => setFieldValue('gstNumber', e.target.value.toUpperCase())}
+                  onBlur={handleBlur}
+                  placeholder="15-digit GSTIN"
+                  error={touched.gstNumber && errors.gstNumber}
+                />
+                <TextField
+                  label="City"
+                  name="city"
+                  value={values.city}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  placeholder="City"
+                  error={touched.city && errors.city}
+                />
+                <TextField
+                  label="State"
+                  name="state"
+                  value={values.state}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  placeholder="State (e.g. Gujarat)"
+                  error={touched.state && errors.state}
+                />
+                <div className="sm:col-span-2">
+                  <TextField
+                    label="Address"
+                    name="address"
+                    value={values.address}
+                    onChange={handleChange}
+                    onBlur={handleBlur}
+                    placeholder="Street / area"
+                    error={touched.address && errors.address}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                <Button type="button" variant="outline" onClick={() => setIsAddCustomerOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="primary" loading={isCreatingCustomer}>
+                  Save &amp; Select Customer
+                </Button>
+              </div>
+            </Form>
+          )}
+        </Formik>
+      </Modal>
+
+      {/* Inline Customer Ledger / Billed Invoices Drawer */}
+      <CustomerLedgerDrawer
+        customerId={ledgerCustomerId}
+        onClose={() => setLedgerCustomerId(null)}
+      />
     </div>
   );
 };

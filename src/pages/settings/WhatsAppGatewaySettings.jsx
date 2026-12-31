@@ -35,9 +35,8 @@ export const WhatsAppGatewaySettings = () => {
     },
     refetchInterval: (query) => {
       const status = query.state.data?.status;
-      // Poll every 3 seconds while connecting or showing QR code
-      if (status === 'connecting' || query.state.data?.qrCode) return 3000;
-      return 15000; // Poll every 15s otherwise
+      if (status === 'connecting') return 4000;
+      return false;
     },
   });
 

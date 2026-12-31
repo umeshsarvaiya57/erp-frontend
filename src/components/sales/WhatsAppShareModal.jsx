@@ -1,35 +1,29 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  MessageSquare, 
-  Send, 
-  Copy, 
-  Check, 
-  Phone, 
-  User, 
-  FileText, 
-  Sparkles, 
-  FileDown, 
-  Globe, 
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  Send,
+  Copy,
+  Check,
+  Phone,
+  User,
+  FileText,
+  Sparkles,
+  FileDown,
+  Globe,
   Smartphone,
-  ExternalLink,
-  Info
+  ExternalLink
 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { toast } from '../ui/toast/toastService';
-import { 
-  generateWhatsAppInvoiceMessage, 
-  openWhatsApp, 
-  openWhatsAppWeb,
-  openWhatsAppApp,
+import {
+  generateWhatsAppInvoiceMessage,
   getWhatsAppWebUrl,
   getWhatsAppAppUrl,
-  getWhatsAppUrl,
-  formatWhatsAppPhone 
+  formatWhatsAppPhone
 } from '../../utils/whatsapp';
-import { 
-  downloadInvoicePDF, 
-  shareInvoiceViaWhatsAppWithPDF 
+import {
+  downloadInvoicePDF,
+  shareInvoiceViaWhatsAppWithPDF
 } from '../../utils/pdfGenerator';
 
 export const WhatsAppShareModal = ({
@@ -42,36 +36,35 @@ export const WhatsAppShareModal = ({
   const [phone, setPhone] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [message, setMessage] = useState('');
-  const [platform, setPlatform] = useState('web'); // 'web' or 'app'
+  const [platform, setPlatform] = useState('web');
   const [copied, setCopied] = useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const copyTimerRef = useRef(null);
 
   useEffect(() => {
     if (sale) {
-      const initialPhone = sale.customerId?.mobile || '';
-      const initialName = sale.customerId?.name || 'Valued Customer';
-      setPhone(initialPhone);
-      setCustomerName(initialName);
-      
-      const generated = generateWhatsAppInvoiceMessage(sale, business);
-      setMessage(generated);
+      setPhone(sale.customerId?.mobile || '');
+      setCustomerName(sale.customerId?.name || 'Valued Customer');
+      setMessage(generateWhatsAppInvoiceMessage(sale, business));
     }
   }, [sale, business]);
 
-  if (!sale) return null;
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
-  const handlePhoneChange = (e) => {
-    const val = e.target.value;
-    setPhone(val);
-  };
+  if (!sale) return null;
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(message);
       setCopied(true);
       toast.success('Invoice message copied to clipboard!');
-      setTimeout(() => setCopied(false), 2500);
-    } catch (err) {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2500);
+    } catch {
       toast.error('Failed to copy text.');
     }
   };
@@ -81,21 +74,19 @@ export const WhatsAppShareModal = ({
     try {
       const el = printableElementId ? document.getElementById(printableElementId) : null;
       await downloadInvoicePDF(sale, business, el);
+    } catch {
+      // Toast already handled inside downloadInvoicePDF
     } finally {
       setIsGeneratingPdf(false);
     }
   };
 
   const handleSendWhatsAppWithPDF = async (chosenPlatform = platform) => {
-    // Synchronously initiate window open on user click so popup blockers cannot block it
-    const targetPhone = phone || sale?.customerId?.mobile || '';
-    const whatsappUrl = chosenPlatform === 'web' 
-      ? getWhatsAppWebUrl(targetPhone, message) 
-      : getWhatsAppAppUrl(targetPhone, message);
-
+    // Open a blank tab synchronously WITHOUT noopener so we keep a valid window handle
+    // (we clear opener = null immediately before navigating to targetUrl)
     let newTab = null;
     try {
-      newTab = window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+      newTab = window.open('about:blank', '_blank');
     } catch (e) {
       console.warn('Direct window.open blocked, will fallback:', e);
     }
@@ -118,22 +109,6 @@ export const WhatsAppShareModal = ({
     }
   };
 
-  const handleSendTextOnly = (chosenPlatform = platform) => {
-    const targetPhone = phone || sale?.customerId?.mobile || '';
-    if (!targetPhone && !confirm('No phone number entered. Would you like to open WhatsApp to select a contact manually?')) {
-      return;
-    }
-
-    if (chosenPlatform === 'web') {
-      openWhatsAppWeb(targetPhone, message);
-      toast.success('Opening WhatsApp Web in your browser...');
-    } else {
-      openWhatsAppApp(targetPhone, message);
-      toast.success('Opening WhatsApp App...');
-    }
-    if (onClose) onClose();
-  };
-
   return (
     <Modal
       isOpen={isOpen}
@@ -146,11 +121,11 @@ export const WhatsAppShareModal = ({
             </svg>
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900 leading-none">
-              Send Invoice Bill & PDF on WhatsApp
-            </h3>
+            <span className="text-base font-bold text-slate-900 leading-none block">
+              Send Invoice Bill &amp; PDF on WhatsApp
+            </span>
             <span className="text-xs text-slate-400 font-medium mt-0.5 block">
-              Bill #{sale.invoiceNumber} • {sale.customerId?.name || 'Walk-in Customer'}
+              Bill #{sale.invoiceNumber} • {customerName || 'Walk-in Customer'}
             </span>
           </div>
         </div>
@@ -181,12 +156,7 @@ export const WhatsAppShareModal = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onClose}
-            >
+            <Button type="button" variant="outline" size="sm" onClick={onClose}>
               Cancel
             </Button>
             <Button
@@ -205,88 +175,59 @@ export const WhatsAppShareModal = ({
       }
     >
       <div className="space-y-4">
-        {/* Platform Chooser Tabs (Web vs App) */}
-        <div className="p-1 bg-slate-100 dark:bg-slate-800 rounded-xl flex items-center gap-1 select-none">
+        <div className="p-1 bg-slate-100 rounded-xl flex items-center gap-1 select-none">
           <button
             type="button"
             onClick={() => setPlatform('web')}
-            className={`
-              flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2
-              ${platform === 'web' 
-                ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm' 
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-              }
-            `}
+            className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+              platform === 'web'
+                ? 'bg-white text-emerald-700 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
           >
             <Globe className="h-3.5 w-3.5" />
             <span>WhatsApp Web (Browser Tab)</span>
-            <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-semibold ml-1 hidden sm:inline">
-              No App Needed
-            </span>
           </button>
 
           <button
             type="button"
             onClick={() => setPlatform('app')}
-            className={`
-              flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2
-              ${platform === 'app' 
-                ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm' 
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-              }
-            `}
+            className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+              platform === 'app'
+                ? 'bg-white text-emerald-700 shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
           >
             <Smartphone className="h-3.5 w-3.5" />
             <span>WhatsApp Desktop / Mobile App</span>
           </button>
         </div>
 
-        {/* Informational Guidance Banner */}
-        {platform === 'web' ? (
-          <div className="p-3.5 bg-emerald-50/90 text-emerald-950 rounded-xl text-xs font-medium border border-emerald-200 flex items-start gap-2.5">
+        <div className="p-3.5 bg-emerald-50/90 text-emerald-950 rounded-xl text-xs font-medium border border-emerald-200 flex items-start gap-2.5">
+          {platform === 'web' ? (
             <Globe className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-            <div className="space-y-1.5 flex-1">
-              <span className="font-bold text-emerald-900 block">WhatsApp Web Mode (Browser Based):</span>
-              <p className="text-slate-700 leading-snug">
-                Clicking the green button below will download your PDF invoice and automatically open <b>WhatsApp Web</b> with the customer chat and thank-you message prefilled.
-              </p>
-              <div className="pt-1">
-                <a
-                  href={getWhatsAppWebUrl(phone, message)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-white px-2.5 py-1 rounded-lg border border-emerald-300 shadow-sm transition-colors"
-                >
-                  <span>Open WhatsApp Web Tab directly</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="p-3.5 bg-slate-50 text-slate-900 rounded-xl text-xs font-medium border border-slate-200 flex items-start gap-2.5">
+          ) : (
             <Smartphone className="h-4 w-4 text-slate-600 shrink-0 mt-0.5" />
-            <div className="space-y-1.5 flex-1">
-              <span className="font-bold block">WhatsApp App Mode:</span>
-              <p className="text-slate-600 leading-snug">
-                Opens the installed WhatsApp Desktop or Mobile application on your device with the customer's chat and message.
-              </p>
-              <div className="pt-1">
-                <a
-                  href={getWhatsAppAppUrl(phone, message)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-slate-700 hover:text-slate-900 bg-white px-2.5 py-1 rounded-lg border border-slate-300 shadow-sm transition-colors"
-                >
-                  <span>Launch WhatsApp App</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            </div>
+          )}
+          <div className="space-y-1.5 flex-1">
+            <span className="font-bold block">
+              {platform === 'web' ? 'WhatsApp Web Mode:' : 'WhatsApp App Mode:'}
+            </span>
+            <p className="text-slate-700 leading-snug">
+              Downloads the PDF invoice and opens {platform === 'web' ? 'WhatsApp Web' : 'WhatsApp App'} with the prefilled message.
+            </p>
+            <a
+              href={platform === 'web' ? getWhatsAppWebUrl(phone, message) : getWhatsAppAppUrl(phone, message)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-white px-2.5 py-1 rounded-lg border border-emerald-300 shadow-sm"
+            >
+              <span>Open {platform === 'web' ? 'WhatsApp Web' : 'WhatsApp App'} directly</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
           </div>
-        )}
+        </div>
 
-        {/* Recipient info banner */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-slate-50 border border-slate-200 rounded-xl">
           <div>
             <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 mb-1.5">
@@ -307,66 +248,35 @@ export const WhatsAppShareModal = ({
               <Phone className="h-3.5 w-3.5 text-slate-400" />
               WhatsApp Mobile Number
             </label>
-            <div className="relative">
-              <input
-                type="text"
-                value={phone}
-                onChange={handlePhoneChange}
-                placeholder="e.g. 9876543210 (10 digits)"
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg outline-none font-semibold text-slate-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
-              />
-            </div>
+            <input
+              type="text"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="e.g. 9876543210 (10 digits)"
+              className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg outline-none font-semibold text-slate-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+            />
             <span className="text-[10px] text-slate-400 font-medium block mt-1">
               Formatted target: {formatWhatsAppPhone(phone) || 'Not provided (will prompt contact selection)'}
             </span>
           </div>
         </div>
 
-        {/* Message preview and editor */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <FileText className="h-3.5 w-3.5 text-slate-400" />
-              WhatsApp Message Preview & Customizer
-            </label>
-            <span className="text-[11px] text-slate-400 font-medium">
-              You can edit text before sending
-            </span>
-          </div>
-
-          <div className="relative">
-            <textarea
-              rows={9}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              className="w-full p-4 font-mono text-xs bg-slate-900 text-slate-100 rounded-xl border border-slate-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none leading-relaxed shadow-inner"
-            />
-          </div>
+          <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+            <FileText className="h-3.5 w-3.5 text-slate-400" />
+            WhatsApp Message Preview &amp; Customizer
+          </label>
+          <textarea
+            rows={9}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            className="w-full p-4 font-mono text-xs bg-slate-900 text-slate-100 rounded-xl border border-slate-800 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none leading-relaxed shadow-inner"
+          />
         </div>
 
-        {/* Informational Feature Box */}
-        <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-            <Sparkles className="h-4 w-4 text-emerald-600" />
-            <span>How PDF Bill Sharing Works on WhatsApp Web:</span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-600">
-            <div className="p-2 bg-white rounded-lg border border-slate-100 flex items-start gap-2">
-              <span className="font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded text-[10px]">1</span>
-              <span>
-                <b>Auto-Generated PDF:</b> Generates and downloads <code className="bg-slate-100 px-1 py-0.2 rounded text-slate-700">Invoice-{sale.invoiceNumber}.pdf</code> to your browser downloads.
-              </span>
-            </div>
-            <div className="p-2 bg-white rounded-lg border border-slate-100 flex items-start gap-2">
-              <span className="font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded text-[10px]">2</span>
-              <span>
-                <b>Attach & Send:</b> In WhatsApp Web, drag the downloaded PDF into the chat or click <b>📎 (Attach) &rarr; Document</b>.
-              </span>
-            </div>
-          </div>
-          <p className="text-[10px] text-slate-400 font-medium">
-            💡 <i>Note:</i> WhatsApp deep links (`wa.me`) only carry text for security reasons. A direct <b>online view/download invoice link</b> is also included in the message so customers can open the PDF from anywhere.
-          </p>
+        <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-2 text-[11px] text-slate-600">
+          <Sparkles className="h-4 w-4 text-emerald-600 shrink-0" />
+          <span>Attach the downloaded <code className="bg-slate-100 px-1 rounded">Invoice-{sale.invoiceNumber}.pdf</code> file in WhatsApp chat, or let customers open the included online invoice link.</span>
         </div>
       </div>
     </Modal>
@@ -374,5 +284,3 @@ export const WhatsAppShareModal = ({
 };
 
 export default WhatsAppShareModal;
-
-

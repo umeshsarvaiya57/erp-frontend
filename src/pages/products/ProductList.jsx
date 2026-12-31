@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { useProducts } from '../../hooks/useProducts';
 import { useInventory } from '../../hooks/useInventory';
+import { useDebounce } from '../../hooks/useDebounce';
+import { formatCurrency } from '../../utils/formatters';
 import { categoryApi } from '../../api/categoryApi';
 import { brandApi } from '../../api/brandApi';
 import { Button } from '../../components/ui/Button';
@@ -39,6 +41,7 @@ export const ProductList = () => {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 300);
   const [categoryId, setCategoryId] = useState('');
   const [brandId, setBrandId] = useState('');
   
@@ -68,13 +71,13 @@ export const ProductList = () => {
   } = useProducts({
     page,
     limit: 10,
-    search,
+    search: debouncedSearch,
     categoryId,
     brandId,
   });
 
-  // Stock Adjustment Mutation hook
-  const { adjustStock, isAdjusting } = useInventory();
+  // Stock Adjustment Mutation hook (skip unused history list fetch)
+  const { adjustStock, isAdjusting } = useInventory({}, { enabled: false });
 
   const handleAdjustSubmit = (values, { resetForm }) => {
     adjustStock(
@@ -191,7 +194,7 @@ export const ProductList = () => {
               {prod.brandId?.name || '-'}
             </td>
             <td className="px-6 py-4 whitespace-nowrap font-semibold text-slate-900">
-              ₹ {prod.sellingPrice.toFixed(2)}
+              ₹ {formatCurrency(prod.sellingPrice)}
             </td>
             <td className="px-6 py-4 whitespace-nowrap font-medium text-slate-500">
               {prod.gstRate} %

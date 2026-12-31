@@ -2,20 +2,22 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { productApi } from '../api/productApi';
 import { toast } from '../components/ui/toast/toastService';
 
-export const useProducts = (filters = {}) => {
+export const useProducts = (filters = {}, options = {}) => {
   const queryClient = useQueryClient();
+  const { enabled = true } = options;
 
-  // Retrieve products query
   const productsQuery = useQuery({
     queryKey: ['products', filters],
     queryFn: () => productApi.getProducts(filters),
+    enabled,
   });
 
-  // Create Product mutation
   const createMutation = useMutation({
     mutationFn: productApi.createProduct,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['inventory-history'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       toast.success('Product added successfully.');
     },
     onError: (err) => {
@@ -23,12 +25,12 @@ export const useProducts = (filters = {}) => {
     }
   });
 
-  // Update Product mutation
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => productApi.updateProduct(id, data),
-    onSuccess: (res, variables) => {
+    onSuccess: (_res, variables) => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['product', variables.id] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       toast.success('Product updated successfully.');
     },
     onError: (err) => {
@@ -36,11 +38,12 @@ export const useProducts = (filters = {}) => {
     }
   });
 
-  // Delete Product mutation
   const deleteMutation = useMutation({
     mutationFn: productApi.deleteProduct,
-    onSuccess: () => {
+    onSuccess: (_res, id) => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['product', id] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       toast.success('Product deleted successfully.');
     },
     onError: (err) => {
@@ -55,13 +58,13 @@ export const useProducts = (filters = {}) => {
     isError: productsQuery.isError,
     error: productsQuery.error,
     refetch: productsQuery.refetch,
-    
+
     createProduct: createMutation.mutate,
     isCreating: createMutation.isPending,
-    
+
     updateProduct: updateMutation.mutate,
     isUpdating: updateMutation.isPending,
-    
+
     deleteProduct: deleteMutation.mutate,
     isDeleting: deleteMutation.isPending,
   };

@@ -13,7 +13,6 @@ import { Select } from '../../components/ui/Select';
 import { TextArea } from '../../components/ui/TextArea';
 import { Card } from '../../components/ui/Card';
 import { Loader } from '../../components/ui/Loader';
-import { toast } from '../../components/ui/toast/toastService';
 
 export const ProductForm = () => {
   const navigate = useNavigate();
@@ -36,29 +35,43 @@ export const ProductForm = () => {
   // 2. Fetch Product if Edit Mode
   const { product, isLoading: isProductLoading } = useProduct(id);
 
-  // 3. Mutation handlers
-  const { createProduct, isCreating, updateProduct, isUpdating } = useProducts();
+  // 3. Mutation handlers (avoid unnecessary list GET)
+  const { createProduct, isCreating, updateProduct, isUpdating } = useProducts({}, { enabled: false });
 
   const initialValues = {
-    name: product?.name || '',
-    sku: product?.sku || '',
-    barcode: product?.barcode || '',
-    categoryId: product?.categoryId?._id || '',
-    brandId: product?.brandId?._id || '',
-    unit: product?.unit || 'PCS',
-    purchasePrice: product?.purchasePrice || '',
-    sellingPrice: product?.sellingPrice || '',
-    mrp: product?.mrp || '',
-    gstRate: product?.gstRate || 0,
-    quantity: product?.quantity || 0,
-    minimumStock: product?.minimumStock || 0,
-    description: product?.description || '',
+    name: product?.name ?? '',
+    sku: product?.sku ?? '',
+    barcode: product?.barcode ?? '',
+    categoryId: typeof product?.categoryId === 'object' ? (product?.categoryId?._id ?? '') : (product?.categoryId ?? ''),
+    brandId: typeof product?.brandId === 'object' ? (product?.brandId?._id ?? '') : (product?.brandId ?? ''),
+    unit: product?.unit ?? 'PCS',
+    purchasePrice: product?.purchasePrice ?? '',
+    sellingPrice: product?.sellingPrice ?? '',
+    mrp: product?.mrp ?? '',
+    gstRate: product?.gstRate ?? 0,
+    quantity: product?.quantity ?? 0,
+    minimumStock: product?.minimumStock ?? 0,
+    description: product?.description ?? '',
   };
 
   const handleSubmit = (values) => {
+    const payload = {
+      ...values,
+      categoryId: values.categoryId === '' ? null : values.categoryId,
+      brandId: values.brandId === '' ? null : values.brandId,
+      barcode: values.barcode === '' ? null : values.barcode,
+      mrp: values.mrp === '' ? null : Number(values.mrp),
+      purchasePrice: Number(values.purchasePrice),
+      sellingPrice: Number(values.sellingPrice),
+      gstRate: Number(values.gstRate || 0),
+      quantity: Number(values.quantity || 0),
+      minimumStock: Number(values.minimumStock || 0),
+      description: values.description === '' ? null : values.description,
+    };
+
     if (isEdit) {
       updateProduct(
-        { id, data: values },
+        { id, data: payload },
         {
           onSuccess: () => {
             navigate('/products');
@@ -66,7 +79,7 @@ export const ProductForm = () => {
         }
       );
     } else {
-      createProduct(values, {
+      createProduct(payload, {
         onSuccess: () => {
           navigate('/products');
         },

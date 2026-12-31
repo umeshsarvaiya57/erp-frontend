@@ -2,13 +2,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { employeeApi } from '../api/employeeApi';
 import { toast } from '../components/ui/toast/toastService';
 
-export const useEmployees = () => {
+export const useEmployees = (options = {}) => {
   const queryClient = useQueryClient();
+  const { enabled = true } = options;
 
   const employeesQuery = useQuery({
     queryKey: ['employees'],
     queryFn: () => employeeApi.getEmployees(),
     select: (res) => res.data,
+    enabled,
   });
 
   const createMutation = useMutation({
@@ -37,7 +39,7 @@ export const useEmployees = () => {
     employees: employeesQuery.data || [],
     isLoading: employeesQuery.isLoading,
     isError: employeesQuery.isError,
-    
+
     createEmployee: createMutation.mutate,
     isCreating: createMutation.isPending,
     updateEmployee: updateMutation.mutate,

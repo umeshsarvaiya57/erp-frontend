@@ -1,10 +1,11 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import { safeStorage } from '../utils/formatters';
 
 const ThemeContext = createContext();
 
 export const ThemeProvider = ({ children }) => {
   const [themeMode, setThemeMode] = useState(() => {
-    return localStorage.getItem('themeMode') || 'light';
+    return safeStorage.getItem('themeMode') || 'light';
   });
 
   useEffect(() => {
@@ -14,18 +15,19 @@ export const ThemeProvider = ({ children }) => {
     } else {
       root.classList.remove('dark');
     }
-    localStorage.setItem('themeMode', themeMode);
+    safeStorage.setItem('themeMode', themeMode);
   }, [themeMode]);
 
-  const toggleTheme = () => {
+  const toggleTheme = useCallback(() => {
     setThemeMode((prev) => (prev === 'light' ? 'dark' : 'light'));
-  };
+  }, []);
 
-  return (
-    <ThemeContext.Provider value={{ themeMode, toggleTheme, isDark: themeMode === 'dark' }}>
-      {children}
-    </ThemeContext.Provider>
+  const value = useMemo(
+    () => ({ themeMode, toggleTheme, isDark: themeMode === 'dark' }),
+    [themeMode, toggleTheme]
   );
+
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };
 
 export const useTheme = () => {

@@ -20,27 +20,30 @@ import { Select } from '../../components/ui/Select';
 import { TextArea } from '../../components/ui/TextArea';
 import { Button } from '../../components/ui/Button';
 import { toast } from '../../components/ui/toast/toastService';
+import { resolveAssetUrl } from '../../utils/formatters';
 
 export const BusinessProfile = () => {
   const { user } = useAuth();
   const { business, updateBusiness, isUpdating, isLoading } = useBusiness();
   const fileInputRef = useRef(null);
+  const blobUrlRef = useRef(null);
 
   const [logoFile, setLogoFile] = useState(null);
   const [logoPreview, setLogoPreview] = useState('');
+  const [removeLogo, setRemoveLogo] = useState(false);
 
-  // Synchronize logo preview state from active business query
   useEffect(() => {
-    if (business?.logo) {
-      setLogoPreview(
-        business.logo.startsWith('/')
-          ? `${import.meta.env.VITE_BACKEND_URL}${business.logo}`
-          : business.logo
-      );
-    } else {
-      setLogoPreview('');
-    }
-  }, [business?.logo]);
+    if (logoFile) return;
+    setLogoPreview(resolveAssetUrl(business?.logo));
+  }, [business?.logo, logoFile]);
+
+  useEffect(() => {
+    return () => {
+      if (blobUrlRef.current) {
+        URL.revokeObjectURL(blobUrlRef.current);
+      }
+    };
+  }, []);
 
   const handleLogoChange = (e) => {
     const file = e.target.files?.[0];
@@ -49,15 +52,26 @@ export const BusinessProfile = () => {
         toast.error('Logo file size must be less than 5MB');
         return;
       }
+      if (blobUrlRef.current) {
+        URL.revokeObjectURL(blobUrlRef.current);
+      }
+      const nextUrl = URL.createObjectURL(file);
+      blobUrlRef.current = nextUrl;
       setLogoFile(file);
-      setLogoPreview(URL.createObjectURL(file));
+      setLogoPreview(nextUrl);
+      setRemoveLogo(false);
       toast.info('New logo selected. Click "Save Settings" to apply.');
     }
   };
 
   const handleRemoveLogo = () => {
+    if (blobUrlRef.current) {
+      URL.revokeObjectURL(blobUrlRef.current);
+      blobUrlRef.current = null;
+    }
     setLogoFile(null);
     setLogoPreview('');
+    setRemoveLogo(true);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -100,14 +114,20 @@ export const BusinessProfile = () => {
         }
       });
 
-      // Append logo if newly selected
       if (logoFile) {
         formData.append('logo', logoFile);
+      } else if (removeLogo) {
+        formData.append('removeLogo', 'true');
       }
 
       updateBusiness(formData, {
         onSuccess: () => {
+          if (blobUrlRef.current) {
+            URL.revokeObjectURL(blobUrlRef.current);
+            blobUrlRef.current = null;
+          }
           setLogoFile(null);
+          setRemoveLogo(false);
           setSubmitting(false);
         },
         onError: () => {

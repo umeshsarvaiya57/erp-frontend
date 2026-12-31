@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShoppingBag, Plus, Printer, RefreshCw, Eye, MessageSquare } from 'lucide-react';
+import { ShoppingBag, Plus, Printer, RefreshCw, Eye } from 'lucide-react';
 import { useSales } from '../../hooks/useSales';
+import { useDebounce } from '../../hooks/useDebounce';
+import { formatCurrency } from '../../utils/formatters';
 import { Table } from '../../components/ui/Table';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -16,12 +18,13 @@ export const SalesList = () => {
   const { user } = useAuth();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 300);
   const [selectedSaleForWhatsApp, setSelectedSaleForWhatsApp] = useState(null);
 
-  const { sales, pagination, isLoading, cancelSale, isCancelling } = useSales({
+  const { sales, pagination, isLoading, cancelSale, cancellingId } = useSales({
     page,
     limit: 10,
-    search,
+    search: debouncedSearch,
   });
 
   const handleCancelInvoice = (id, invoiceNo) => {
@@ -62,7 +65,7 @@ export const SalesList = () => {
             setSearch(e.target.value);
             setPage(1);
           }}
-          placeholder="Search Invoice Number (e.g. INV-000001)..."
+          placeholder="Search Invoice No, Customer Name, or Mobile..."
         />
       </Card>
 
@@ -82,14 +85,14 @@ export const SalesList = () => {
               </div>
             </td>
             <td className="px-6 py-4 whitespace-nowrap font-semibold text-slate-900">
-              ₹ {sale.grandTotal.toFixed(2)}
+              ₹ {formatCurrency(sale.grandTotal)}
             </td>
             <td className="px-6 py-4 whitespace-nowrap font-medium text-slate-600">
-              ₹ {sale.paidAmount.toFixed(2)}
+              ₹ {formatCurrency(sale.paidAmount)}
             </td>
             <td className="px-6 py-4 whitespace-nowrap">
-              {sale.dueAmount > 0 ? (
-                <span className="font-bold text-red-500">₹ {sale.dueAmount.toFixed(2)}</span>
+              {Number(sale.dueAmount || 0) > 0 ? (
+                <span className="font-bold text-red-500">₹ {formatCurrency(sale.dueAmount)}</span>
               ) : (
                 <span className="font-medium text-slate-400">-</span>
               )}
@@ -136,14 +139,14 @@ export const SalesList = () => {
                 >
                   Print
                 </Button>
-                {sale.status !== 'CANCELLED' && (
+                {sale.status === 'COMPLETED' && (
                   <Button
                     variant="text"
                     size="sm"
                     startIcon={<RefreshCw className="h-4 w-4" />}
                     onClick={() => handleCancelInvoice(sale._id, sale.invoiceNumber)}
                     className="text-red-500 hover:bg-red-50 hover:text-red-700"
-                    loading={isCancelling}
+                    loading={cancellingId === sale._id}
                   >
                     Return
                   </Button>

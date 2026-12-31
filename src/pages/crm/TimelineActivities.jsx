@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { History, Sparkles, MessageSquare } from 'lucide-react';
+import { History } from 'lucide-react';
 import { useCRM } from '../../hooks/useCRM';
+import { formatLabel } from '../../utils/formatters';
 import { Card } from '../../components/ui/Card';
 import { Loader } from '../../components/ui/Loader';
 import { Pagination } from '../../components/ui/Pagination';
@@ -8,7 +9,10 @@ import { Badge } from '../../components/ui/Badge';
 
 export const TimelineActivities = () => {
   const [page, setPage] = useState(1);
-  const { timeline, timelinePagination, isLoadingTimeline } = useCRM({ page, limit: 15 });
+  const { timeline, timelinePagination, isLoadingTimeline } = useCRM(
+    { page, limit: 15 },
+    { fetchLeads: false, fetchTimeline: true }
+  );
 
   if (isLoadingTimeline) {
     return <Loader fullscreen />;
@@ -42,7 +46,7 @@ export const TimelineActivities = () => {
                 </div>
 
                 <Badge variant="neutral" className="text-[9px] uppercase self-start sm:self-center shrink-0">
-                  {act.type.replace('_', ' ')}
+                  {formatLabel(act.type)}
                 </Badge>
               </div>
             </div>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Printer, Sparkles, MessageSquare, Send, Receipt, FileText, Settings } from 'lucide-react';
+import { ArrowLeft, Printer, Sparkles, Receipt, FileText } from 'lucide-react';
 import { useSale } from '../../hooks/useSales';
 import { Loader } from '../../components/ui/Loader';
 import { Button } from '../../components/ui/Button';
@@ -8,38 +8,49 @@ import { useAuth } from '../../hooks/useAuth';
 import { WhatsAppShareModal } from '../../components/sales/WhatsAppShareModal';
 import { downloadInvoicePDF } from '../../utils/pdfGenerator';
 import { ThermalReceipt } from '../../components/sales/ThermalReceipt';
+import { resolveAssetUrl, formatCurrency } from '../../utils/formatters';
 
 export const InvoicePrint = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const shouldPrint = searchParams.get('print') === 'true';
-  const shouldWhatsApp = searchParams.get('whatsapp') === 'true';
   const { user } = useAuth();
 
   const { sale, isLoading } = useSale(id);
   const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
-  // Active Bill Type State ('A4' vs 'THERMAL')
-  const [billType, setBillType] = useState(() => {
-    return localStorage.getItem('erp_default_bill_type') || 'THERMAL';
-  });
+  const billSettings = sale?.businessId?.billSettings || user?.business?.billSettings || {};
+  const [billType, setBillType] = useState('A4');
 
-  const cashierName = localStorage.getItem('erp_thermal_cashier') || user?.name || 'PRAYOSHA';
-  const showQR = localStorage.getItem('erp_thermal_show_qr') !== 'false';
-  const termsList = (() => {
-    const saved = localStorage.getItem('erp_thermal_terms');
-    if (saved) {
-      try { return JSON.parse(saved); } catch (e) {}
+  useEffect(() => {
+    if (billSettings.defaultBillType === 'THERMAL' || billSettings.defaultBillType === 'A4') {
+      setBillType(billSettings.defaultBillType);
     }
-    return [
-      'Goods once sold will not be taken back.',
-      'No Exchange without Origional Invoice & Barcode',
-      'Exchange only within 7 Days Before 5.00 PM.',
-      'No Guarantee. No Refund.',
-      'Subject To Store Jurisdiction.'
-    ];
-  })();
+  }, [billSettings.defaultBillType]);
+
+  const cashierName = billSettings.cashierName || user?.name || '';
+  const showQR = billSettings.showQR !== false;
+  const termsList = Array.isArray(billSettings.terms) && billSettings.terms.length > 0
+    ? billSettings.terms
+    : [
+        'Goods once sold will not be taken back.',
+        'No Exchange without Original Invoice & Barcode.',
+        'Exchange only within 7 Days.',
+        'Subject To Jurisdiction.'
+      ];
+
+  const handleDownloadPdf = async () => {
+    setIsDownloadingPdf(true);
+    try {
+      await downloadInvoicePDF(sale, sale?.businessId || user?.business, document.getElementById('printable-area'));
+    } catch {
+      // Toast already displayed in downloadInvoicePDF
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
 
   useEffect(() => {
     if (sale && shouldPrint) {
@@ -49,12 +60,6 @@ export const InvoicePrint = () => {
       return () => clearTimeout(timer);
     }
   }, [sale, shouldPrint]);
-
-  useEffect(() => {
-    if (sale && shouldWhatsApp) {
-      setIsWhatsAppModalOpen(true);
-    }
-  }, [sale, shouldWhatsApp]);
 
   if (isLoading) {
     return <Loader fullscreen />;
@@ -116,7 +121,8 @@ export const InvoicePrint = () => {
               type="button"
               variant="outline"
               className="text-slate-700 hover:bg-slate-50 border-slate-300"
-              onClick={() => downloadInvoicePDF(sale, sale?.businessId || user?.business, document.getElementById('printable-area'))}
+              loading={isDownloadingPdf}
+              onClick={handleDownloadPdf}
               startIcon={<Printer className="h-4 w-4 text-primary-600" />}
             >
               Download PDF
@@ -168,11 +174,12 @@ export const InvoicePrint = () => {
             {/* Invoice Header */}
             <div className="flex flex-col md:flex-row justify-between items-start gap-6 border-b border-slate-100 pb-6">
               <div className="space-y-3">
-                {sale?.businessId?.logo ? (
-                  <img 
-                    src={sale.businessId.logo.startsWith('/') ? `${import.meta.env.VITE_BACKEND_URL}${sale.businessId.logo}` : sale.businessId.logo} 
-                    alt="business logo" 
-                    className="h-12 w-auto object-contain print:h-10" 
+                {resolveAssetUrl(sale?.businessId?.logo) ? (
+                  <img
+                    src={resolveAssetUrl(sale.businessId.logo)}
+                    alt="business logo"
+                    crossOrigin="anonymous"
+                    className="h-12 w-auto object-contain print:h-10"
                   />
                 ) : (
                   <div className="p-1 bg-slate-900 rounded-lg text-white inline-block">
@@ -234,13 +241,13 @@ export const InvoicePrint = () => {
                 </thead>
                 <tbody>
                   {sale.items.map((item, index) => (
-                    <tr key={index} className="border-b border-slate-100 last:border-none font-semibold text-slate-700">
+                    <tr key={item._id || index} className="border-b border-slate-100 last:border-none font-semibold text-slate-700">
                       <td className="px-4 py-3 font-bold text-slate-900">{item.productName}</td>
-                      <td className="px-4 py-3 text-right">₹ {item.rate.toFixed(2)}</td>
+                      <td className="px-4 py-3 text-right">₹ {formatCurrency(item.rate)}</td>
                       <td className="px-4 py-3 text-right">{item.quantity}</td>
-                      <td className="px-4 py-3 text-right text-emerald-600">- ₹ {item.discount.toFixed(2)}</td>
-                      <td className="px-4 py-3 text-right">{item.gstRate}%</td>
-                      <td className="px-4 py-3 text-right font-bold text-slate-900">₹ {item.total.toFixed(2)}</td>
+                      <td className="px-4 py-3 text-right text-emerald-600">- ₹ {formatCurrency((Number(item.discount) || 0) * (Number(item.quantity) || 1))}</td>
+                      <td className="px-4 py-3 text-right">{item.gstRate ?? 0}%</td>
+                      <td className="px-4 py-3 text-right font-bold text-slate-900">₹ {formatCurrency(item.total)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -256,41 +263,41 @@ export const InvoicePrint = () => {
               <div className="w-full md:w-80 text-xs space-y-2.5 font-semibold text-slate-600 select-none">
                 <div className="flex justify-between">
                   <span>Subtotal (Before Tax)</span>
-                  <span>₹ {sale.subtotal.toFixed(2)}</span>
+                  <span>₹ {formatCurrency(sale.subtotal)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Discounts Applied</span>
-                  <span className="text-emerald-600">- ₹ {sale.discountTotal.toFixed(2)}</span>
+                  <span className="text-emerald-600">- ₹ {formatCurrency(sale.discountTotal)}</span>
                 </div>
-                {sale.cgst > 0 && (
+                {Number(sale.cgst || 0) > 0 && (
                   <div className="flex justify-between pl-3 text-slate-400">
                     <span>CGST</span>
-                    <span>₹ {sale.cgst.toFixed(2)}</span>
+                    <span>₹ {formatCurrency(sale.cgst)}</span>
                   </div>
                 )}
-                {sale.sgst > 0 && (
+                {Number(sale.sgst || 0) > 0 && (
                   <div className="flex justify-between pl-3 text-slate-400">
                     <span>SGST</span>
-                    <span>₹ {sale.sgst.toFixed(2)}</span>
+                    <span>₹ {formatCurrency(sale.sgst)}</span>
                   </div>
                 )}
-                {sale.igst > 0 && (
+                {Number(sale.igst || 0) > 0 && (
                   <div className="flex justify-between pl-3 text-slate-400">
                     <span>IGST</span>
-                    <span>₹ {sale.igst.toFixed(2)}</span>
+                    <span>₹ {formatCurrency(sale.igst)}</span>
                   </div>
                 )}
                 <div className="flex justify-between border-t border-dashed border-slate-200 pt-2 text-sm font-bold text-slate-900">
                   <span>Grand Total</span>
-                  <span>₹ {sale.grandTotal.toFixed(2)}</span>
+                  <span>₹ {formatCurrency(sale.grandTotal)}</span>
                 </div>
                 <div className="flex justify-between font-bold text-slate-800">
                   <span>Amount Paid</span>
-                  <span>₹ {sale.paidAmount.toFixed(2)}</span>
+                  <span>₹ {formatCurrency(sale.paidAmount)}</span>
                 </div>
                 <div className="flex justify-between font-bold text-red-500">
                   <span>Balance Due</span>
-                  <span>₹ {sale.dueAmount.toFixed(2)}</span>
+                  <span>₹ {formatCurrency(sale.dueAmount)}</span>
                 </div>
               </div>
             </div>

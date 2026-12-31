@@ -3,11 +3,7 @@ import axiosClient from './axiosClient';
 export const businessApi = {
   getBusiness: () => axiosClient.get('/business'),
   updateBusiness: (data) => axiosClient.put('/business', data),
-  uploadLogo: (formData) => axiosClient.post('/business/logo', formData, {
-    headers: {
-      'Content-Type': 'multipart/form-data'
-    }
-  }),
+  uploadLogo: (formData) => axiosClient.post('/business/logo', formData),
   
   // Super Admin Tenant Operations
   createBusiness: (data) => axiosClient.post('/admin/businesses', data),

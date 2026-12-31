@@ -53,7 +53,7 @@ export const MobileSidebar = ({ isOpen, onClose }) => {
     {
       title: 'Finance & Setup',
       items: [
-        { label: 'GST Reports', path: '/gst', icon: <FileSpreadsheet className="h-4 w-4" />, permission: 'gst.view' },
+        { label: 'GST Reports', path: '/gst', icon: <FileSpreadsheet className="h-4 w-4" />, permission: 'reports.view' },
         { label: 'Business Reports', path: '/reports', icon: <BarChart3 className="h-4 w-4" />, permission: 'reports.view' },
         { label: 'Bill Format & Templates', path: '/settings/bill-format', icon: <Receipt className="h-4 w-4 text-emerald-500" />, permission: 'settings.view' },
         { label: 'Team Members', path: '/employees', icon: <Users className="h-4 w-4" />, permission: 'employees.view' },
@@ -76,19 +76,19 @@ export const MobileSidebar = ({ isOpen, onClose }) => {
       }
     >
       <div className="space-y-6">
-        {menuGroups.map((group, groupIdx) => {
+        {menuGroups.map((group) => {
           const allowedItems = group.items.filter(item => hasPermission(user, item.permission));
           if (allowedItems.length === 0) return null;
 
           return (
-            <div key={groupIdx} className="space-y-2">
+            <div key={group.title} className="space-y-2">
               <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-3">
                 {group.title}
               </h3>
               <nav className="space-y-1">
-                {allowedItems.map((item, itemIdx) => (
+                {allowedItems.map((item) => (
                   <NavLink
-                    key={itemIdx}
+                    key={item.path}
                     to={item.path}
                     onClick={onClose}
                     className={({ isActive }) => `

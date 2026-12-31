@@ -10,15 +10,13 @@ import {
   Receipt, 
   Users2, 
   Compass, 
-  CalendarDays, 
   History, 
   FileSpreadsheet, 
   BarChart3, 
   Users, 
   Settings,
   Sparkles,
-  MessageSquare,
-  Lock
+  MessageSquare
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { hasPermission } from '../../utils/permissions';
@@ -54,7 +52,7 @@ export const Sidebar = () => {
     {
       title: 'Finance & Setup',
       items: [
-        { label: 'GST Reports', path: '/gst', icon: <FileSpreadsheet className="h-4 w-4" />, permission: 'gst.view' },
+        { label: 'GST Reports', path: '/gst', icon: <FileSpreadsheet className="h-4 w-4" />, permission: 'reports.view' },
         { label: 'Business Reports', path: '/reports', icon: <BarChart3 className="h-4 w-4" />, permission: 'reports.view' },
         { label: 'Bill Format & Templates', path: '/settings/bill-format', icon: <Receipt className="h-4 w-4 text-emerald-400" />, permission: 'settings.view' },
         { label: 'Team Members', path: '/employees', icon: <Users className="h-4 w-4" />, permission: 'employees.view' },
@@ -65,7 +63,7 @@ export const Sidebar = () => {
   ];
 
   return (
-    <aside className="w-64 bg-slate-900 text-slate-300 flex flex-col h-screen border-r border-slate-800 select-none hidden lg:flex shrink-0">
+    <aside className="w-64 bg-slate-900 text-slate-300 flex flex-col h-screen border-r border-slate-800 select-none hidden lg:flex shrink-0 print:hidden">
       {/* Brand Header */}
       <div className="px-6 py-5 border-b border-slate-800 flex items-center gap-3 shrink-0">
         <div className="p-1.5 bg-primary-500 rounded-xl text-white shadow-md shadow-primary-500/10">
@@ -83,20 +81,19 @@ export const Sidebar = () => {
 
       {/* Nav Menu */}
       <div className="flex-1 overflow-y-auto px-4 py-6 space-y-6">
-        {menuGroups.map((group, groupIdx) => {
-          // Filter out items without appropriate permission
+        {menuGroups.map((group) => {
           const allowedItems = group.items.filter(item => hasPermission(user, item.permission));
           if (allowedItems.length === 0) return null;
 
           return (
-            <div key={groupIdx} className="space-y-2">
+            <div key={group.title} className="space-y-2">
               <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider px-3">
                 {group.title}
               </h3>
               <nav className="space-y-1">
-                {allowedItems.map((item, itemIdx) => (
+                {allowedItems.map((item) => (
                   <NavLink
-                    key={itemIdx}
+                    key={item.path}
                     to={item.path}
                     className={({ isActive }) => `
                       flex items-center gap-3 px-3 py-2 text-sm font-semibold rounded-xl transition-all duration-150

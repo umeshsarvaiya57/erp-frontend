@@ -1,6 +1,5 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { Formik, Form, FieldArray } from 'formik';
 import { ShoppingCart, Plus, Trash2, ArrowLeft } from 'lucide-react';
 import { purchaseSchema } from '../../validations/purchaseValidation';
@@ -17,10 +16,10 @@ export const PurchasesForm = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  // Selectors listings queries
+  // Selectors listings queries (skip unused purchases list fetch)
   const { products } = useProducts({ limit: 100 });
   const { suppliers } = useSuppliers({ limit: 100 });
-  const { createPurchase, isCreating } = usePurchases();
+  const { createPurchase, isCreating } = usePurchases({}, { enabled: false });
 
   const handleFormSubmit = (values) => {
     createPurchase(values, {

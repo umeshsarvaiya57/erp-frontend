@@ -1,9 +1,15 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { hasPermission } from '../utils/permissions';
 import { Loader } from '../components/ui/Loader';
 
-export const ProtectedRoute = ({ children }) => {
+export const ProtectedRoute = ({
+  children,
+  allowedRoles = null,
+  requiredPermission = null,
+  blockSuperAdmin = false,
+}) => {
   const { user, loading, isAuthenticated } = useAuth();
   const location = useLocation();
 
@@ -12,11 +18,23 @@ export const ProtectedRoute = ({ children }) => {
   }
 
   if (!isAuthenticated) {
-    // Redirect to login but save the attempted URL for redirection after login
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // If business profile setup is incomplete and user is not Super Admin, force them to setup page
+  if (blockSuperAdmin && user?.role === 'SUPER_ADMIN') {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+
+  if (Array.isArray(allowedRoles) && allowedRoles.length > 0 && !allowedRoles.includes(user?.role)) {
+    const fallback = user?.role === 'SUPER_ADMIN' ? '/admin/dashboard' : '/dashboard';
+    return <Navigate to={fallback} replace />;
+  }
+
+  if (requiredPermission && !hasPermission(user, requiredPermission)) {
+    const fallback = user?.role === 'SUPER_ADMIN' ? '/admin/dashboard' : '/dashboard';
+    return <Navigate to={fallback} replace />;
+  }
+
   if (
     user?.role !== 'SUPER_ADMIN' &&
     user?.business &&

@@ -23,12 +23,16 @@ export const useBusiness = () => {
       try {
         const userRes = await authApi.getMe();
         const token = localStorage.getItem('token');
-        updateAuthUser(userRes.data, token);
+        if (token && token !== 'null' && token !== 'undefined' && userRes?.data) {
+          updateAuthUser(userRes.data, token);
+        }
       } catch (err) {
         console.error('Failed to sync profile setup:', err.message);
       }
 
       queryClient.invalidateQueries({ queryKey: ['business'] });
+      queryClient.invalidateQueries({ queryKey: ['sales'] });
+      queryClient.invalidateQueries({ queryKey: ['sale'] });
       toast.success('Business settings updated successfully.');
     },
     onError: (err) => {
@@ -43,12 +47,16 @@ export const useBusiness = () => {
       try {
         const userRes = await authApi.getMe();
         const token = localStorage.getItem('token');
-        updateAuthUser(userRes.data, token);
+        if (token && token !== 'null' && token !== 'undefined' && userRes?.data) {
+          updateAuthUser(userRes.data, token);
+        }
       } catch (err) {
         console.error('Failed to sync profile logo:', err.message);
       }
 
       queryClient.invalidateQueries({ queryKey: ['business'] });
+      queryClient.invalidateQueries({ queryKey: ['sales'] });
+      queryClient.invalidateQueries({ queryKey: ['sale'] });
       toast.success('Business logo uploaded successfully.');
     },
     onError: (err) => {

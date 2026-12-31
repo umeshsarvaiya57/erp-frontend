@@ -6,6 +6,7 @@ export const Drawer = ({
   onClose,
   title,
   placement = 'right',
+  widthClass = '',
   children,
   footer = null,
   closeOnOverlayClick = true
@@ -36,9 +37,11 @@ export const Drawer = ({
   if (!isOpen) return null;
 
   const placements = {
-    left: 'left-0 h-full w-80 max-w-[85vw] animate-in slide-in-from-left duration-200',
-    right: 'right-0 h-full w-96 max-w-[85vw] animate-in slide-in-from-right duration-200',
+    left: `left-0 h-full ${widthClass || 'w-80 max-w-[85vw]'} border-r border-slate-100`,
+    right: `right-0 h-full ${widthClass || 'w-96 max-w-[85vw]'} border-l border-slate-100`,
   };
+
+  const TitleTag = typeof title === 'string' ? 'h3' : 'div';
 
   const handleOverlayClick = (e) => {
     if (e.target === e.currentTarget && closeOnOverlayClick && onClose) {
@@ -52,11 +55,11 @@ export const Drawer = ({
       onClick={handleOverlayClick}
     >
       <div
-        className={`absolute bg-white shadow-2xl flex flex-col h-full border-l border-slate-100 ${placements[placement] || placements.right}`}
+        className={`absolute bg-white shadow-2xl flex flex-col h-full ${placements[placement] || placements.right}`}
       >
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-          <h3 className="font-semibold text-slate-900">{title}</h3>
+          <TitleTag className="font-semibold text-slate-900">{title}</TitleTag>
           {onClose && (
             <button
               onClick={onClose}

@@ -9,20 +9,13 @@ export const AppLayout = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50">
-      {/* Desktop Sidebar */}
+    <div className="flex h-screen overflow-hidden bg-slate-50 dark:bg-slate-950 print:h-auto print:overflow-visible print:bg-white">
       <Sidebar />
-
-      {/* Mobile Sidebar */}
       <MobileSidebar isOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
 
-      {/* Content Area */}
-      <div className="flex flex-col flex-1 overflow-hidden">
-        {/* Top Header */}
+      <div className="flex flex-col flex-1 overflow-hidden print:overflow-visible">
         <Header onMenuClick={() => setMobileMenuOpen(true)} />
-
-        {/* Page Content */}
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="flex-1 overflow-y-auto p-6 print:overflow-visible print:p-0">
           <Breadcrumb />
           <Outlet />
         </main>

@@ -1,130 +1,81 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Receipt, 
-  FileText, 
-  CheckCircle2, 
-  Save, 
-  Sparkles, 
-  Printer, 
-  HelpCircle,
-  Eye,
-  Sliders,
-  QrCode
-} from 'lucide-react';
+import { Receipt, FileText, CheckCircle2, Save, Printer, Eye, Sliders } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { TextField } from '../../components/ui/TextField';
-import { toast } from '../../components/ui/toast/toastService';
 import { ThermalReceipt } from '../../components/sales/ThermalReceipt';
 import { useAuth } from '../../hooks/useAuth';
+import { useBusiness } from '../../hooks/useBusiness';
+
+const DEFAULT_TERMS = [
+  'Goods once sold will not be taken back.',
+  'No Exchange without Original Invoice & Barcode.',
+  'Exchange only within 7 Days.',
+  'No Guarantee. No Refund.',
+  'Subject To Store Jurisdiction.'
+];
 
 export const BillFormatSettings = () => {
   const { user } = useAuth();
-  
-  // Load saved preferences from localStorage
-  const [selectedBillType, setSelectedBillType] = useState(() => {
-    return localStorage.getItem('erp_default_bill_type') || 'THERMAL'; // Default to THERMAL as requested
-  });
+  const { business, updateBusiness, isUpdating } = useBusiness();
 
-  const [cashierName, setCashierName] = useState(() => {
-    return localStorage.getItem('erp_thermal_cashier') || user?.name || 'PRAYOSHA';
-  });
+  const [selectedBillType, setSelectedBillType] = useState('A4');
+  const [cashierName, setCashierName] = useState('');
+  const [showQR, setShowQR] = useState(true);
+  const [termsList, setTermsList] = useState(DEFAULT_TERMS);
+  const [activePreviewTab, setActivePreviewTab] = useState('A4');
 
-  const [showQR, setShowQR] = useState(() => {
-    return localStorage.getItem('erp_thermal_show_qr') !== 'false';
-  });
-
-  const [termsList, setTermsList] = useState(() => {
-    const saved = localStorage.getItem('erp_thermal_terms');
-    if (saved) {
-      try { return JSON.parse(saved); } catch (e) {}
+  useEffect(() => {
+    const bs = business?.billSettings || user?.business?.billSettings;
+    if (bs) {
+      const type = bs.defaultBillType === 'THERMAL' ? 'THERMAL' : 'A4';
+      setSelectedBillType(type);
+      setActivePreviewTab(type);
+      setCashierName(bs.cashierName || '');
+      setShowQR(bs.showQR !== false);
+      if (Array.isArray(bs.terms) && bs.terms.length > 0) {
+        setTermsList(bs.terms);
+      }
     }
-    return [
-      'Goods once sold will not be taken back.',
-      'No Exchange without Origional Invoice & Barcode',
-      'Exchange only within 7 Days Before 5.00 PM.',
-      'No Guarantee. No Refund.',
-      'Subject To Store Jurisdiction.'
-    ];
-  });
+  }, [business, user?.business]);
 
-  const [activePreviewTab, setActivePreviewTab] = useState(selectedBillType);
-
-  // Sample Sale Object for Live Preview
   const previewSale = {
-    invoiceNumber: 'SR/2498/25-26',
+    invoiceNumber: 'INV-000101',
     createdAt: new Date().toISOString(),
     paymentMethod: 'CASH',
     status: 'COMPLETED',
-    businessId: user?.business || {
-      name: 'Prayosha Fashion',
-      address: 'Near Saurashtra Gramin Bank, Bhavnagar Road, Sidsar, Bhavnagar-364060',
-      mobile: '8140912761',
-      gstNumber: '24AAAAB1111A1Z1'
+    businessId: business || user?.business || {
+      name: 'Your Business Name',
+      address: 'Business Address',
+      mobile: '0000000000',
+      gstNumber: ''
     },
     customerId: {
-      name: 'ASHVINBHAI',
-      mobile: '9824687957',
-      address: 'Ahmedabad, Gujarat'
+      name: 'Sample Customer',
+      mobile: '9000000000',
+      address: 'City, State'
     },
     items: [
-      {
-        productName: 'jeans AMERICAN EAGLE',
-        barcode: '00008893',
-        size: '32',
-        colour: 'MIX',
-        quantity: 1,
-        rate: 1030,
-        discount: 50,
-        total: 980
-      },
-      {
-        productName: 'G-TEN SHIRT',
-        barcode: 'bhakti',
-        size: '38',
-        colour: 'MIX',
-        quantity: 1,
-        rate: 599,
-        discount: 49,
-        total: 550
-      },
-      {
-        productName: 'jeans URBAN JACK',
-        barcode: '00009206',
-        size: '32',
-        colour: 'DARCK SHADE',
-        quantity: 1,
-        rate: 1200,
-        discount: 50,
-        total: 1150
-      },
-      {
-        productName: 'SHIRT LV',
-        barcode: '0009150',
-        size: 'M',
-        colour: 'NEW',
-        quantity: 1,
-        rate: 780,
-        discount: 50,
-        total: 730
-      }
+      { productName: 'Sample Item A', quantity: 1, rate: 1030, discount: 50, total: 980 },
+      { productName: 'Sample Item B', quantity: 1, rate: 599, discount: 49, total: 550 },
+      { productName: 'Sample Item C', quantity: 1, rate: 1200, discount: 50, total: 1150 },
+      { productName: 'Sample Item D', quantity: 1, rate: 780, discount: 50, total: 730 }
     ],
     subtotal: 3609,
-    discountTotal: 309,
-    grandTotal: 3300,
-    paidAmount: 3300,
+    discountTotal: 199,
+    gstTotal: 0,
+    grandTotal: 3410,
+    paidAmount: 3410,
     dueAmount: 0
   };
 
   const handleSaveSettings = () => {
-    localStorage.setItem('erp_default_bill_type', selectedBillType);
-    localStorage.setItem('erp_thermal_cashier', cashierName);
-    localStorage.setItem('erp_thermal_show_qr', showQR.toString());
-    localStorage.setItem('erp_thermal_terms', JSON.stringify(termsList));
-
-    toast.success({
-      title: 'Bill Format Settings Saved',
-      message: `Default Invoice Bill Type set to ${selectedBillType === 'THERMAL' ? 'Bill Type 2: Thermal POS Receipt (80mm)' : 'Bill Type 1: Standard A4 Tax Invoice'}`
-    });
+    const billSettings = {
+      defaultBillType: selectedBillType,
+      cashierName: cashierName.trim(),
+      showQR,
+      terms: termsList.filter((t) => t.trim())
+    };
+    updateBusiness({ billSettings });
   };
 
   const handleTermChange = (index, value) => {
@@ -135,7 +86,6 @@ export const BillFormatSettings = () => {
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 pb-12 select-none">
-      {/* Page Title Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <div className="flex items-center gap-2">
@@ -143,13 +93,14 @@ export const BillFormatSettings = () => {
             <h1 className="text-2xl font-bold text-slate-900">Invoice Bill Format &amp; Template Settings</h1>
           </div>
           <p className="text-sm text-slate-500 font-semibold mt-1">
-            Choose your preferred billing layout for printing and downloading sales invoices (Standard A4 vs Thermal POS Receipt).
+            Saved directly to your business profile so every staff device and public invoice link matches.
           </p>
         </div>
 
         <Button
           variant="primary"
           onClick={handleSaveSettings}
+          loading={isUpdating}
           startIcon={<Save className="h-4 w-4" />}
           className="shadow-lg shadow-primary-500/20"
         >
@@ -157,10 +108,8 @@ export const BillFormatSettings = () => {
         </Button>
       </div>
 
-      {/* Bill Type Selection Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Bill Type 1 Card: Standard A4 Tax Invoice */}
-        <div 
+        <div
           onClick={() => {
             setSelectedBillType('A4');
             setActivePreviewTab('A4');
@@ -186,7 +135,7 @@ export const BillFormatSettings = () => {
             </div>
           </div>
           <p className="text-xs text-slate-500 font-semibold leading-relaxed mb-4">
-            Comprehensive full-page A4 layout formatted with business header, itemized tax tables, breakdown of GST (CGST/SGST/IGST), payment details, and signature section.
+            Full-page A4 layout with GST breakdown (CGST/SGST/IGST), payment details, and business header.
           </p>
           <div className="flex items-center gap-2 text-xs font-bold text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
             <Printer className="h-4 w-4 text-slate-400" />
@@ -194,8 +143,7 @@ export const BillFormatSettings = () => {
           </div>
         </div>
 
-        {/* Bill Type 2 Card: Thermal POS Receipt 80mm */}
-        <div 
+        <div
           onClick={() => {
             setSelectedBillType('THERMAL');
             setActivePreviewTab('THERMAL');
@@ -216,12 +164,12 @@ export const BillFormatSettings = () => {
               <Receipt className="h-6 w-6" />
             </div>
             <div>
-              <span className="text-xs font-bold text-emerald-600 uppercase tracking-widest block">Bill Type 2 (New)</span>
+              <span className="text-xs font-bold text-emerald-600 uppercase tracking-widest block">Bill Type 2</span>
               <h3 className="text-lg font-bold text-slate-900">Thermal POS Receipt (80mm)</h3>
             </div>
           </div>
           <p className="text-xs text-slate-500 font-semibold leading-relaxed mb-4">
-            Compact 80mm receipt format as per retail store standards with barcode, item size/color, cashier info, payment summary, Total Savings badge, QR code, and store Terms.
+            Compact 80mm receipt format with payment summary, savings highlight, optional QR code, and store terms.
           </p>
           <div className="flex items-center gap-2 text-xs font-bold text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
             <Printer className="h-4 w-4 text-emerald-500" />
@@ -230,9 +178,7 @@ export const BillFormatSettings = () => {
         </div>
       </div>
 
-      {/* Settings Customization & Live Interactive Preview Section */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Column: Customization Controls */}
         <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 space-y-6 shadow-sm">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Sliders className="h-5 w-5 text-primary-600" />
@@ -241,16 +187,16 @@ export const BillFormatSettings = () => {
 
           <div className="space-y-4">
             <TextField
-              label="Default Cashier Name"
+              label="Default Cashier Label"
               value={cashierName}
               onChange={(e) => setCashierName(e.target.value)}
-              placeholder="e.g. PRAYOSHA"
+              placeholder="e.g. Main Counter"
             />
 
             <div className="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-200">
               <div className="space-y-0.5">
                 <span className="text-xs font-bold text-slate-900 block">Show QR Code on Receipt</span>
-                <span className="text-[11px] text-slate-500 font-semibold block">Includes UPI payment / invoice verification QR</span>
+                <span className="text-[11px] text-slate-500 font-semibold block">Locally generated invoice verification QR</span>
               </div>
               <input
                 type="checkbox"
@@ -261,7 +207,7 @@ export const BillFormatSettings = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700 block">Store Terms &amp; Conditions (Receipt Footer)</label>
+              <label className="text-xs font-bold text-slate-700 block">Store Terms &amp; Conditions</label>
               {termsList.map((term, idx) => (
                 <div key={idx} className="flex items-center gap-2">
                   <span className="text-xs font-bold text-slate-400 font-mono">*</span>
@@ -277,7 +223,6 @@ export const BillFormatSettings = () => {
           </div>
         </div>
 
-        {/* Right Column: Live Interactive Preview */}
         <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-sm">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
@@ -285,15 +230,12 @@ export const BillFormatSettings = () => {
               <h2 className="text-base font-bold text-slate-900">Live Bill Preview</h2>
             </div>
 
-            {/* Toggle Tabs for Preview */}
             <div className="flex items-center bg-slate-100 p-1 rounded-xl">
               <button
                 type="button"
                 onClick={() => setActivePreviewTab('A4')}
                 className={`px-3 py-1 text-xs font-bold rounded-lg transition-all ${
-                  activePreviewTab === 'A4'
-                    ? 'bg-white text-primary-600 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                  activePreviewTab === 'A4' ? 'bg-white text-primary-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Standard A4
@@ -302,9 +244,7 @@ export const BillFormatSettings = () => {
                 type="button"
                 onClick={() => setActivePreviewTab('THERMAL')}
                 className={`px-3 py-1 text-xs font-bold rounded-lg transition-all ${
-                  activePreviewTab === 'THERMAL'
-                    ? 'bg-white text-emerald-600 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                  activePreviewTab === 'THERMAL' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Thermal POS (80mm)
@@ -312,7 +252,6 @@ export const BillFormatSettings = () => {
             </div>
           </div>
 
-          {/* Render Active Preview */}
           <div className="min-h-[450px] flex items-center justify-center p-4 bg-slate-50/60 rounded-xl border border-slate-100 overflow-x-auto">
             {activePreviewTab === 'THERMAL' ? (
               <div className="shadow-lg rounded-md overflow-hidden bg-white">
@@ -343,6 +282,7 @@ export const BillFormatSettings = () => {
                         <th className="p-2">Item</th>
                         <th className="p-2 text-right">Qty</th>
                         <th className="p-2 text-right">Price</th>
+                        <th className="p-2 text-right">Disc</th>
                         <th className="p-2 text-right">Total</th>
                       </tr>
                     </thead>
@@ -352,6 +292,7 @@ export const BillFormatSettings = () => {
                           <td className="p-2 font-bold text-slate-900">{item.productName}</td>
                           <td className="p-2 text-right">{item.quantity}</td>
                           <td className="p-2 text-right">₹{item.rate}</td>
+                          <td className="p-2 text-right text-emerald-600">-₹{item.discount}</td>
                           <td className="p-2 text-right font-bold text-slate-900">₹{item.total}</td>
                         </tr>
                       ))}
