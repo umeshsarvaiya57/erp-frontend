@@ -35,7 +35,7 @@ export const TextArea = ({
         placeholder={placeholder}
         rows={rows}
         className={`
-          block w-full rounded-xl border transition-all duration-200 text-sm py-2.5 px-3.5
+          block w-full rounded-lg sm:rounded-xl border transition-all duration-200 text-[13px] sm:text-sm py-2 px-3 sm:py-2.5 sm:px-3.5
           ${disabled ? 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed' : 'bg-white text-slate-900'}
           ${hasError 
             ? 'border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500' 

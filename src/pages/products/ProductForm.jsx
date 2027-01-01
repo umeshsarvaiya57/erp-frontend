@@ -42,6 +42,7 @@ export const ProductForm = () => {
     name: product?.name ?? '',
     sku: product?.sku ?? '',
     barcode: product?.barcode ?? '',
+    hsnCode: product?.hsnCode ?? '',
     categoryId: typeof product?.categoryId === 'object' ? (product?.categoryId?._id ?? '') : (product?.categoryId ?? ''),
     brandId: typeof product?.brandId === 'object' ? (product?.brandId?._id ?? '') : (product?.brandId ?? ''),
     unit: product?.unit ?? 'PCS',
@@ -60,6 +61,7 @@ export const ProductForm = () => {
       categoryId: values.categoryId === '' ? null : values.categoryId,
       brandId: values.brandId === '' ? null : values.brandId,
       barcode: values.barcode === '' ? null : values.barcode,
+      hsnCode: values.hsnCode?.trim() ? values.hsnCode.trim().toUpperCase() : null,
       mrp: values.mrp === '' ? null : Number(values.mrp),
       purchasePrice: Number(values.purchasePrice),
       sellingPrice: Number(values.sellingPrice),
@@ -154,6 +156,16 @@ export const ProductForm = () => {
                     onBlur={handleBlur}
                     placeholder="Scan or enter barcode"
                     error={touched.barcode && errors.barcode}
+                  />
+
+                  <TextField
+                    label="HSN / SAC Code (GST)"
+                    name="hsnCode"
+                    value={values.hsnCode}
+                    onChange={handleChange}
+                    onBlur={handleBlur}
+                    placeholder="e.g. 8517"
+                    error={touched.hsnCode && errors.hsnCode}
                   />
 
                   <Select

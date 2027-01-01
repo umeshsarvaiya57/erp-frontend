@@ -3,7 +3,73 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    font-family: 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
   body {
-    @apply bg-slate-50 text-slate-900 font-sans;
+    @apply bg-slate-400 text-slate-900 font-sans;
+  }
+
+  button, input, select, textarea {
+    font-family: inherit;
+  }
+
+  table, td, th, .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Table typography: semibold dark headers, clean regular compact body text */
+table thead,
+table thead tr {
+  background-color: #0f172a !important;
+}
+
+table th,
+table th * {
+  font-weight: 600 !important;
+  color: #ffffff !important;
+}
+
+table th {
+  padding: 0.55rem 0.75rem !important;
+  font-size: 13px !important;
+  line-height: 1.25;
+  background-color: #0f172a !important;
+}
+
+table td,
+table td * {
+  font-weight: 400 !important;
+}
+
+table td {
+  padding: 0.25rem 0.75rem !important;
+  font-size: 13px !important;
+  line-height: 1.25;
+}
+
+/* Compact typography and spacing on small screens (< 640px) */
+@media (max-width: 639px) {
+  html {
+    font-size: 14px;
+  }
+
+  h1 {
+    font-size: 1.25rem !important;
+    line-height: 1.25 !important;
+  }
+
+  table th {
+    padding: 0.4rem 0.5rem !important;
+    font-size: 11.5px !important;
+  }
+
+  table td {
+    padding: 0.25rem 0.5rem !important;
+    font-size: 11.5px !important;
   }
 }

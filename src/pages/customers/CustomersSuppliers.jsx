@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Formik, Form } from 'formik';
-import { Users2, Plus, Phone, Mail, Edit, Trash2, History } from 'lucide-react';
+import { Users2, Plus, Phone, Mail, Edit, Trash2, History, MessageSquare } from 'lucide-react';
+import { whatsappApi } from '../../api/whatsappApi';
+import { toast } from '../../components/ui/toast/toastService';
 import { useCustomers } from '../../hooks/useCustomers';
 import { useSuppliers } from '../../hooks/useSuppliers';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -9,7 +11,8 @@ import { hasPermission } from '../../utils/permissions';
 import { customerSchema } from '../../validations/customerValidation';
 import { supplierSchema } from '../../validations/supplierValidation';
 import { CustomerLedgerDrawer } from '../../components/customers/CustomerLedgerDrawer';
-import { Card } from '../../components/ui/Card';
+import { SupplierLedgerDrawer } from '../../components/suppliers/SupplierLedgerDrawer';
+import { FilterBar } from '../../components/ui/FilterBar';
 import { Button } from '../../components/ui/Button';
 import { Table } from '../../components/ui/Table';
 import { Modal } from '../../components/ui/Modal';
@@ -18,6 +21,7 @@ import { TextArea } from '../../components/ui/TextArea';
 import { Pagination } from '../../components/ui/Pagination';
 import { Badge } from '../../components/ui/Badge';
 import { SearchInput } from '../../components/ui/SearchInput';
+import { ActionIconButton } from '../../components/ui/ActionIconButton';
 import { formatCurrency } from '../../utils/formatters';
 
 export const CustomersSuppliers = () => {
@@ -34,6 +38,8 @@ export const CustomersSuppliers = () => {
   const [isCustModalOpen, setIsCustModalOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState(null);
   const [ledgerCustomerId, setLedgerCustomerId] = useState(null);
+  const [ledgerSupplierId, setLedgerSupplierId] = useState(null);
+  const [remindingCustomerId, setRemindingCustomerId] = useState(null);
   const [isSuppModalOpen, setIsSuppModalOpen] = useState(false);
 
   const canCreateCust = hasPermission(user, 'customers.create');
@@ -114,6 +120,25 @@ export const CustomersSuppliers = () => {
     });
   };
 
+  const handleToggleWhatsAppOptIn = (customer) => {
+    updateCustomer({
+      id: customer._id,
+      data: { whatsappOptIn: customer.whatsappOptIn === false },
+    });
+  };
+
+  const handleSendDueReminder = async (customer) => {
+    setRemindingCustomerId(customer._id);
+    try {
+      const res = await whatsappApi.sendPaymentReminder(customer._id);
+      toast.success(res.message || `Reminder sent to ${customer.name}`);
+    } catch (err) {
+      toast.error(err.message || 'Failed to send WhatsApp reminder.');
+    } finally {
+      setRemindingCustomerId(null);
+    }
+  };
+
   const handleDeleteCustomer = (customer) => {
     if (confirm(`Delete customer "${customer.name}"? This is only allowed when balance is ₹0 and no invoices exist.`)) {
       deleteCustomer(customer._id);
@@ -150,8 +175,8 @@ export const CustomersSuppliers = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap select-none">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3 flex-wrap select-none">
         <div className="flex items-center gap-2">
           <Users2 className="h-6 w-6 text-slate-500" />
           <div>
@@ -171,17 +196,17 @@ export const CustomersSuppliers = () => {
       </div>
 
       {/* Tabs Switcher */}
-      <div className="border-b border-slate-200 select-none">
-        <nav className="flex gap-6 -mb-px">
+      <div className="border-b border-slate-200 select-none overflow-x-auto">
+        <nav className="flex gap-5 -mb-px whitespace-nowrap">
           <button
             onClick={() => setActiveTab('customers')}
-            className={`pb-4 px-1 text-sm font-semibold border-b-2 transition-all duration-150 ${activeTab === 'customers' ? 'border-primary-500 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'}`}
+            className={`pb-2.5 px-1 text-sm font-semibold border-b-2 transition-all duration-150 ${activeTab === 'customers' ? 'border-primary-500 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'}`}
           >
             Customers ({custPagination?.total || 0})
           </button>
           <button
             onClick={() => setActiveTab('suppliers')}
-            className={`pb-4 px-1 text-sm font-semibold border-b-2 transition-all duration-150 ${activeTab === 'suppliers' ? 'border-primary-500 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'}`}
+            className={`pb-2.5 px-1 text-sm font-semibold border-b-2 transition-all duration-150 ${activeTab === 'suppliers' ? 'border-primary-500 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'}`}
           >
             Suppliers ({suppPagination?.total || 0})
           </button>
@@ -189,14 +214,15 @@ export const CustomersSuppliers = () => {
       </div>
 
       {activeTab === 'customers' ? (
-        <div className="space-y-4">
-          <Card className="p-4" bodyClassName="flex items-center">
+        <div className="space-y-3">
+          <FilterBar>
             <SearchInput
               value={custSearch}
               onChange={(e) => { setCustSearch(e.target.value); setCustPage(1); }}
               placeholder="Search customers by name, mobile, or email..."
+              className="sm:max-w-md"
             />
-          </Card>
+          </FilterBar>
 
           <Table
             headers={['Customer Info', 'Location/State', 'Credit Limit', 'Balance Owed', 'Status', 'Actions']}
@@ -233,55 +259,55 @@ export const CustomersSuppliers = () => {
                     </Badge>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <button
-                      type="button"
-                      disabled={!canUpdateCust}
-                      onClick={() => handleToggleCustomerActive(c)}
-                      className={`text-xs font-semibold px-2 py-0.5 rounded-lg border transition-colors select-none ${
-                        isActive
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100/60'
-                          : 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100/60'
-                      } disabled:cursor-not-allowed disabled:opacity-75`}
-                    >
-                      {isActive ? 'Active' : 'Inactive'}
-                    </button>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <button
+                        type="button"
+                        disabled={!canUpdateCust}
+                        onClick={() => handleToggleCustomerActive(c)}
+                        className={`text-xs font-semibold px-2 py-0.5 rounded-lg border transition-colors select-none ${
+                          isActive
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100/60'
+                            : 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100/60'
+                        } disabled:cursor-not-allowed disabled:opacity-75`}
+                      >
+                        {isActive ? 'Active' : 'Inactive'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!canUpdateCust}
+                        onClick={() => handleToggleWhatsAppOptIn(c)}
+                        title="Toggle WhatsApp promotional broadcast opt-in"
+                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border transition-colors select-none ${
+                          c.whatsappOptIn !== false
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-slate-100 text-slate-500 border-slate-200'
+                        } disabled:cursor-not-allowed disabled:opacity-75`}
+                      >
+                        {c.whatsappOptIn !== false ? 'WA On' : 'WA Off'}
+                      </button>
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center gap-1">
-                      <Button
-                        type="button"
-                        variant="text"
-                        size="sm"
-                        startIcon={<History className="h-3.5 w-3.5" />}
-                        onClick={() => setLedgerCustomerId(c._id)}
-                        className="text-primary-600 hover:bg-primary-50"
-                      >
-                        Ledger
-                      </Button>
+                    <div className="flex items-center gap-1.5">
+                      <ActionIconButton variant="ledger" label="Customer Ledger & History" onClick={() => setLedgerCustomerId(c._id)} />
+                      {canUpdateCust && Number(c.balance || 0) > 0 && (
+                        <ActionIconButton
+                          variant="remind"
+                          label="WhatsApp Due Reminder"
+                          loading={remindingCustomerId === c._id}
+                          onClick={() => handleSendDueReminder(c)}
+                        />
+                      )}
                       {canUpdateCust && (
-                        <Button
-                          type="button"
-                          variant="text"
-                          size="sm"
-                          startIcon={<Edit className="h-3.5 w-3.5" />}
-                          onClick={() => openEditCustomer(c)}
-                          className="text-slate-600 hover:bg-slate-100"
-                        >
-                          Edit
-                        </Button>
+                        <ActionIconButton variant="edit" label="Edit Customer" onClick={() => openEditCustomer(c)} />
                       )}
                       {canDeleteCust && (
-                        <Button
-                          type="button"
-                          variant="text"
-                          size="sm"
-                          startIcon={<Trash2 className="h-3.5 w-3.5" />}
-                          onClick={() => handleDeleteCustomer(c)}
+                        <ActionIconButton
+                          variant="delete"
+                          label="Delete Customer"
                           disabled={isCustDeleting}
-                          className="text-red-500 hover:bg-red-50 hover:text-red-700"
-                        >
-                          Delete
-                        </Button>
+                          onClick={() => handleDeleteCustomer(c)}
+                        />
                       )}
                     </div>
                   </td>
@@ -306,17 +332,18 @@ export const CustomersSuppliers = () => {
           />
         </div>
       ) : (
-        <div className="space-y-4">
-          <Card className="p-4" bodyClassName="flex items-center">
+        <div className="space-y-3">
+          <FilterBar>
             <SearchInput
               value={suppSearch}
               onChange={(e) => { setSuppSearch(e.target.value); setSuppPage(1); }}
-              placeholder="Search suppliers..."
+              placeholder="Search suppliers by name, mobile, or email..."
+              className="sm:max-w-md"
             />
-          </Card>
+          </FilterBar>
 
           <Table
-            headers={['Supplier Details', 'GST / PAN Code', 'Balance Owed to Them', 'Joined Date']}
+            headers={['Supplier Details', 'GST / PAN Code', 'Balance Owed to Them', 'Joined Date', 'Actions']}
             loading={isSuppLoading}
           >
             {suppliers.map((s) => (
@@ -346,11 +373,14 @@ export const CustomersSuppliers = () => {
                 <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-500 font-medium">
                   {new Date(s.createdAt).toLocaleDateString()}
                 </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  <ActionIconButton variant="ledger" label="Supplier Ledger & Payments" onClick={() => setLedgerSupplierId(s._id)} />
+                </td>
               </tr>
             ))}
             {suppliers.length === 0 && !isSuppLoading && (
               <tr>
-                <td colSpan="4" className="px-6 py-12 text-center text-slate-400 font-medium">
+                <td colSpan="5" className="px-6 py-12 text-center text-slate-400 font-medium">
                   No suppliers found. Click "Register Supplier" to add one.
                 </td>
               </tr>
@@ -676,6 +706,12 @@ export const CustomersSuppliers = () => {
       <CustomerLedgerDrawer
         customerId={ledgerCustomerId}
         onClose={() => setLedgerCustomerId(null)}
+      />
+
+      {/* Supplier Ledger & Payment Drawer */}
+      <SupplierLedgerDrawer
+        supplierId={ledgerSupplierId}
+        onClose={() => setLedgerSupplierId(null)}
       />
     </div>
   );

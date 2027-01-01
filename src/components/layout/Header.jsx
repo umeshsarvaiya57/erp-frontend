@@ -13,11 +13,11 @@ export const Header = ({ onMenuClick }) => {
   const navigate = useNavigate();
 
   return (
-    <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 flex items-center justify-between sticky top-0 z-30 shrink-0 select-none print:hidden">
-      <div className="flex items-center gap-3">
+    <header className="h-12 sm:h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 flex items-center justify-between sticky top-0 z-30 shrink-0 select-none print:hidden">
+      <div className="flex items-center gap-2 sm:gap-3">
         <button
           onClick={onMenuClick}
-          className="p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 transition-colors lg:hidden shrink-0"
+          className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 transition-colors lg:hidden shrink-0"
           aria-label="Toggle mobile menu"
         >
           <Menu className="h-5 w-5" />
@@ -27,13 +27,13 @@ export const Header = ({ onMenuClick }) => {
         </span>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-4">
         <button
           onClick={toggleTheme}
-          className="p-2.5 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 transition-colors shrink-0"
+          className="p-1.5 sm:p-2.5 rounded-lg sm:rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 transition-colors shrink-0"
           aria-label="Toggle theme mode"
         >
-          {isDark ? <Sun className="h-5 w-5 text-amber-500" /> : <Moon className="h-5 w-5" />}
+          {isDark ? <Sun className="h-4 w-4 sm:h-5 sm:w-5 text-amber-500" /> : <Moon className="h-4 w-4 sm:h-5 sm:w-5" />}
         </button>
 
         <Dropdown

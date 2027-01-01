@@ -8,6 +8,7 @@ import { brandApi } from '../../api/brandApi';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Table } from '../../components/ui/Table';
+import { ActionIconButton } from '../../components/ui/ActionIconButton';
 import { TextField } from '../../components/ui/TextField';
 import { toast } from '../../components/ui/toast/toastService';
 
@@ -149,20 +150,16 @@ export const CategoriesBrands = () => {
                   {cat.description || 'No description'}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <Button
-                    variant="text"
-                    size="sm"
-                    className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                    startIcon={<Trash2 className="h-4 w-4" />}
+                  <ActionIconButton
+                    variant="delete"
+                    label="Delete Category"
                     loading={deleteCategoryMutation.isPending && deleteCategoryMutation.variables === cat._id}
                     onClick={() => {
                       if (confirm('Are you sure you want to delete this category?')) {
                         deleteCategoryMutation.mutate(cat._id);
                       }
                     }}
-                  >
-                    Delete
-                  </Button>
+                  />
                 </td>
               </tr>
             ))}
@@ -216,20 +213,16 @@ export const CategoriesBrands = () => {
                   {br.description || 'No description'}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <Button
-                    variant="text"
-                    size="sm"
-                    className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                    startIcon={<Trash2 className="h-4 w-4" />}
+                  <ActionIconButton
+                    variant="delete"
+                    label="Delete Brand"
                     loading={deleteBrandMutation.isPending && deleteBrandMutation.variables === br._id}
                     onClick={() => {
                       if (confirm('Are you sure you want to delete this brand?')) {
                         deleteBrandMutation.mutate(br._id);
                       }
                     }}
-                  >
-                    Delete
-                  </Button>
+                  />
                 </td>
               </tr>
             ))}

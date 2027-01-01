@@ -36,6 +36,8 @@ import { PageContentSkeleton } from '../../components/ui/Skeleton';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Table } from '../../components/ui/Table';
+import { DashboardAlertsCard } from '../../components/dashboard/DashboardAlertsCard';
+import { ActionIconButton } from '../../components/ui/ActionIconButton';
 
 export const Dashboard = () => {
   const navigate = useNavigate();
@@ -70,27 +72,27 @@ export const Dashboard = () => {
   const total7DayPurchases = chartData.reduce((acc, curr) => acc + (curr.purchases || 0), 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Header & Quick Action Bar */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 select-none pb-2 border-b border-slate-100">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-primary-50 border border-primary-200/60 flex items-center justify-center text-primary-600 shadow-sm">
-            <LayoutDashboard className="h-5 w-5" />
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 sm:gap-4 select-none pb-2 border-b border-slate-100">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-primary-50 border border-primary-200/60 flex items-center justify-center text-primary-600 shadow-sm shrink-0">
+            <LayoutDashboard className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight leading-none">Dashboard Overview</h1>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight leading-none">Dashboard Overview</h1>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                <span className="h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-emerald-500 animate-pulse"></span>
                 Live Synced • {formattedTime}
               </span>
             </div>
-            <p className="text-xs text-slate-500 font-medium mt-1">Real-time business performance & sales telemetry</p>
+            <p className="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5 sm:mt-1">Real-time business performance & sales telemetry</p>
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
           <Button
             variant="outline"
             size="sm"
@@ -538,20 +540,16 @@ export const Dashboard = () => {
                   ₹ {formatCurrency(p.sellingPrice)}
                 </td>
                 <td className="px-6 py-3 whitespace-nowrap">
-                  <Button
-                    variant="text"
-                    size="sm"
-                    onClick={() => navigate('/purchases/new')}
-                    className="text-primary-600 text-xs font-bold p-1 hover:bg-primary-50"
-                  >
-                    Create PO
-                  </Button>
+                  <ActionIconButton variant="purchase" label="Create Purchase Order" onClick={() => navigate('/purchases/new')} />
                 </td>
               </tr>
             ))}
           </Table>
         </Card>
       )}
+
+      {/* Overdue CRM Follow-Ups & Pending Dues Alerts */}
+      <DashboardAlertsCard />
     </div>
   );
 };

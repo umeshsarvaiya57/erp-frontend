@@ -36,9 +36,10 @@ export const WhatsAppGatewaySettings = () => {
     refetchInterval: (query) => {
       const data = query.state.data;
       if (data?.status === 'connecting' || data?.isReconnecting) return 4000;
-      if (data?.isConnected) return 30000;
+      if (data?.isConnected) return 60000;
       return false;
     },
+    refetchIntervalInBackground: false,
   });
 
   const initMutation = useMutation({

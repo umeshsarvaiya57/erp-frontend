@@ -9,7 +9,7 @@ import { useDebounce } from '../../hooks/useDebounce';
 import { hasPermission } from '../../utils/permissions';
 import { formatCurrency, formatLabel } from '../../utils/formatters';
 import { Table } from '../../components/ui/Table';
-import { Card } from '../../components/ui/Card';
+import { FilterBar } from '../../components/ui/FilterBar';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
 import { TextField } from '../../components/ui/TextField';
@@ -18,6 +18,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { Pagination } from '../../components/ui/Pagination';
+import { ActionIconButton } from '../../components/ui/ActionIconButton';
 
 const leadValidationSchema = Yup.object().shape({
   name: Yup.string().required('Lead name is required').max(50, 'Max 50 characters'),
@@ -107,8 +108,8 @@ export const LeadsManager = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap select-none">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3 flex-wrap select-none">
         <div className="flex items-center gap-2">
           <Compass className="h-6 w-6 text-slate-500" />
           <div>
@@ -126,14 +127,15 @@ export const LeadsManager = () => {
       </div>
 
       {/* Filter panel */}
-      <Card className="p-4" bodyClassName="flex flex-col sm:flex-row gap-4 items-center">
+      <FilterBar>
         <SearchInput
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-          placeholder="Search Lead contact Name or Company..."
-          className="flex-1"
+          placeholder="Search lead name or company..."
+          className="w-full sm:flex-1 sm:min-w-[200px]"
         />
         <Select
+          size="sm"
           placeholder="All Pipeline Stages"
           value={status}
           onChange={(e) => { setStatus(e.target.value); setPage(1); }}
@@ -144,9 +146,9 @@ export const LeadsManager = () => {
             { value: 'CONVERTED', label: 'CONVERTED' },
             { value: 'LOST', label: 'LOST' },
           ]}
-          className="w-full sm:w-64"
+          className="w-full sm:w-52"
         />
-      </Card>
+      </FilterBar>
 
       {/* Table list */}
       <Table
@@ -174,7 +176,8 @@ export const LeadsManager = () => {
                 <select
                   value={lead.status}
                   onChange={(e) => handleUpdateStatus(lead._id, e.target.value)}
-                  className="text-[10px] font-bold text-slate-500 bg-white border border-slate-200 rounded-lg p-1 hover:border-slate-300 outline-none"
+                  aria-label="Update lead status"
+                  className="text-[11px] font-medium text-slate-600 bg-white border border-slate-200 rounded-md h-7 px-2 hover:border-slate-300 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none cursor-pointer"
                 >
                   <option value="NEW">NEW</option>
                   <option value="CONTACTED">CONTACTED</option>
@@ -191,26 +194,10 @@ export const LeadsManager = () => {
               {new Date(lead.createdAt).toLocaleDateString()}
             </td>
             <td className="px-6 py-4 whitespace-nowrap">
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="text"
-                  size="sm"
-                  startIcon={<CalendarDays className="h-4 w-4" />}
-                  onClick={() => setSelectedLeadForFollowUp(lead)}
-                  className="text-primary-600 hover:bg-primary-50"
-                >
-                  Follow-up
-                </Button>
+              <div className="flex items-center gap-1.5">
+                <ActionIconButton variant="followup" label="Schedule Follow-up" onClick={() => setSelectedLeadForFollowUp(lead)} />
                 {lead.status !== 'CONVERTED' && (
-                  <Button
-                    variant="text"
-                    size="sm"
-                    startIcon={<UserCheck className="h-4 w-4" />}
-                    onClick={() => convertLead(lead._id)}
-                    className="text-emerald-600 hover:bg-emerald-50"
-                  >
-                    Convert
-                  </Button>
+                  <ActionIconButton variant="convertUser" label="Convert to Customer" onClick={() => convertLead(lead._id)} />
                 )}
               </div>
             </td>

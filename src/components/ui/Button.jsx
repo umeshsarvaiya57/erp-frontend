@@ -15,7 +15,7 @@ export const Button = ({
   children,
   ...props
 }) => {
-  const baseStyle = 'inline-flex items-center justify-center font-medium rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none disabled:scale-100';
+  const baseStyle = 'inline-flex items-center justify-center font-medium rounded-lg sm:rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none disabled:scale-100';
 
   const variants = {
     primary: 'bg-primary-500 hover:bg-primary-600 text-white shadow-md shadow-primary-500/10 focus:ring-primary-400',
@@ -27,9 +27,9 @@ export const Button = ({
   };
 
   const sizes = {
-    sm: 'px-3 py-1.5 text-xs gap-1.5',
-    md: 'px-4 py-2.5 text-sm gap-2',
-    lg: 'px-6 py-3.5 text-base gap-2.5',
+    sm: 'px-2.5 py-1.5 sm:px-3 text-[11px] sm:text-xs gap-1 sm:gap-1.5',
+    md: 'px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm gap-1.5 sm:gap-2',
+    lg: 'px-4 py-2.5 sm:px-6 sm:py-3.5 text-sm sm:text-base gap-2 sm:gap-2.5',
   };
 
   const widthStyle = fullWidth ? 'w-full' : '';

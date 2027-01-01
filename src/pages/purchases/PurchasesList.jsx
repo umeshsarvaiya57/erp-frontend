@@ -5,11 +5,12 @@ import { usePurchases } from '../../hooks/usePurchases';
 import { useDebounce } from '../../hooks/useDebounce';
 import { formatCurrency } from '../../utils/formatters';
 import { Table } from '../../components/ui/Table';
-import { Card } from '../../components/ui/Card';
+import { FilterBar } from '../../components/ui/FilterBar';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { Pagination } from '../../components/ui/Pagination';
+import { ActionIconButton } from '../../components/ui/ActionIconButton';
 
 export const PurchasesList = () => {
   const navigate = useNavigate();
@@ -30,8 +31,8 @@ export const PurchasesList = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap select-none">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3 flex-wrap select-none">
         <div className="flex items-center gap-2">
           <ShoppingCart className="h-6 w-6 text-slate-500" />
           <div>
@@ -48,7 +49,7 @@ export const PurchasesList = () => {
         </Button>
       </div>
 
-      <Card className="p-4" bodyClassName="flex items-center">
+      <FilterBar>
         <SearchInput
           value={search}
           onChange={(e) => {
@@ -56,8 +57,9 @@ export const PurchasesList = () => {
             setPage(1);
           }}
           placeholder="Search Purchase Order Number (e.g. PUR-000001)..."
+          className="sm:max-w-md"
         />
-      </Card>
+      </FilterBar>
 
       <Table
         headers={['PO Number', 'Supplier Name', 'Grand Total', 'Paid', 'Due Amount', 'Payment', 'Status', 'Date', 'Actions']}
@@ -100,16 +102,12 @@ export const PurchasesList = () => {
             </td>
             <td className="px-6 py-4 whitespace-nowrap">
               {pur.status === 'COMPLETED' && (
-                <Button
-                  variant="text"
-                  size="sm"
-                  startIcon={<RefreshCw className="h-4 w-4" />}
-                  onClick={() => handleCancelPurchase(pur._id, pur.purchaseNumber)}
-                  className="text-red-500 hover:bg-red-50 hover:text-red-700"
+                <ActionIconButton
+                  variant="cancel"
+                  label="Return / Cancel Purchase"
                   loading={cancellingId === pur._id}
-                >
-                  Return
-                </Button>
+                  onClick={() => handleCancelPurchase(pur._id, pur.purchaseNumber)}
+                />
               )}
             </td>
           </tr>

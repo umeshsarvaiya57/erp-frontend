@@ -20,7 +20,9 @@ import {
   Settings,
   Sparkles,
   MessageSquare,
-  Megaphone
+  Megaphone,
+  Wallet,
+  FileText
 } from 'lucide-react';
 
 export const MobileSidebar = ({ isOpen, onClose }) => {
@@ -40,6 +42,7 @@ export const MobileSidebar = ({ isOpen, onClose }) => {
         { label: 'Categories & Brands', path: '/categories', icon: <FolderTree className="h-4 w-4" />, permission: 'products.view' },
         { label: 'Inventory History', path: '/inventory', icon: <Boxes className="h-4 w-4" />, permission: 'inventory.view' },
         { label: 'Sales Orders', path: '/sales', icon: <ShoppingBag className="h-4 w-4" />, permission: 'sales.view' },
+        { label: 'Quotations', path: '/quotations', icon: <FileText className="h-4 w-4" />, permission: 'sales.view' },
         { label: 'Purchase Orders', path: '/purchases', icon: <ShoppingCart className="h-4 w-4" />, permission: 'purchases.view' },
       ]
     },
@@ -56,6 +59,7 @@ export const MobileSidebar = ({ isOpen, onClose }) => {
       items: [
         { label: 'GST Reports', path: '/gst', icon: <FileSpreadsheet className="h-4 w-4" />, permission: 'reports.view' },
         { label: 'Business Reports', path: '/reports', icon: <BarChart3 className="h-4 w-4" />, permission: 'reports.view' },
+        { label: 'Expenses', path: '/expenses', icon: <Wallet className="h-4 w-4" />, permission: 'reports.view' },
         { label: 'Bill Format & Templates', path: '/settings/bill-format', icon: <Receipt className="h-4 w-4 text-emerald-500" />, permission: 'settings.update', ownerOnly: true },
         { label: 'Team Members', path: '/employees', icon: <Users className="h-4 w-4" />, permission: 'employees.view' },
         { label: 'WhatsApp Automation', path: '/settings/whatsapp', icon: <MessageSquare className="h-4 w-4 text-emerald-500" />, permission: 'settings.update', ownerOnly: true },

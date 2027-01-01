@@ -64,7 +64,7 @@ export const buildInvoiceHtmlElement = (sale, business = null) => {
 
   const container = document.createElement('div');
   container.style.padding = '28px';
-  container.style.fontFamily = 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  container.style.fontFamily = 'Poppins, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
   container.style.color = '#0f172a';
   container.style.backgroundColor = '#ffffff';
   container.style.width = '760px';

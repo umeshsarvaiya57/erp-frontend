@@ -130,7 +130,8 @@ export const EmployeesManager = () => {
                   <select
                     value={emp.role}
                     onChange={(e) => handleRoleChange(emp._id, e.target.value)}
-                    className="text-xs text-slate-600 font-bold bg-white border border-slate-200 rounded-lg p-1 outline-none"
+                    aria-label="Change employee role"
+                    className="h-7 text-[11px] text-slate-600 font-medium bg-white border border-slate-200 rounded-md px-2 hover:border-slate-300 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none cursor-pointer"
                   >
                     <option value="MANAGER">MANAGER</option>
                     <option value="EMPLOYEE">EMPLOYEE</option>

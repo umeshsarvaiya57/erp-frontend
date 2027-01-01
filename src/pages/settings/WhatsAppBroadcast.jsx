@@ -40,6 +40,7 @@ import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { TextField } from '../../components/ui/TextField';
+import { ActionIconButton } from '../../components/ui/ActionIconButton';
 import { toast } from '../../components/ui/toast/toastService';
 
 const MAX_IMAGES = 5;
@@ -162,11 +163,12 @@ export const WhatsAppBroadcast = () => {
     };
   }, []);
 
-  // WhatsApp connection status
+  // WhatsApp connection status (shares cache with Settings; no unnecessary 15s polling)
   const { data: waStatus } = useQuery({
     queryKey: ['whatsapp-status'],
     queryFn: async () => (await whatsappApi.getStatus()).data,
-    refetchInterval: 15000,
+    staleTime: 30000,
+    refetchIntervalInBackground: false,
   });
 
   // Catalog products
@@ -193,14 +195,16 @@ export const WhatsAppBroadcast = () => {
     queryFn: async () => (await whatsappApi.getBroadcastAudience(audienceParams)).data,
   });
 
-  // Broadcast history
+  // Broadcast history (avoid double-polling when activeCampaign detail is already polling)
   const { data: broadcastsRes, refetch: refetchBroadcasts } = useQuery({
     queryKey: ['whatsapp-broadcasts'],
     queryFn: () => whatsappApi.getBroadcasts({ page: 1, limit: 10 }),
     refetchInterval: (query) => {
+      if (activeCampaignId) return false;
       const list = query.state.data?.data || [];
-      return list.some((c) => c.status === 'QUEUED' || c.status === 'SENDING') ? 3000 : false;
+      return list.some((c) => c.status === 'QUEUED' || c.status === 'SENDING') ? 5000 : false;
     },
+    refetchIntervalInBackground: false,
   });
 
   const campaigns = broadcastsRes?.data || [];
@@ -223,8 +227,21 @@ export const WhatsAppBroadcast = () => {
     queryKey: ['whatsapp-broadcast-detail', activeCampaignId],
     queryFn: async () => (await whatsappApi.getBroadcastById(activeCampaignId)).data,
     enabled: Boolean(activeCampaignId),
-    refetchInterval: 3000,
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === 'QUEUED' || status === 'SENDING' || !status ? 4000 : false;
+    },
+    refetchIntervalInBackground: false,
   });
+
+  // Sync history list once when active campaign finishes
+  useEffect(() => {
+    if (activeCampaign && activeCampaign.status !== 'QUEUED' && activeCampaign.status !== 'SENDING') {
+      setActiveCampaignId(null);
+      queryClient.invalidateQueries({ queryKey: ['whatsapp-broadcasts'] });
+      queryClient.invalidateQueries({ queryKey: ['whatsapp-broadcast-audience'] });
+    }
+  }, [activeCampaign?.status, queryClient]);
 
   const { data: detailCampaign, isLoading: isDetailLoading } = useQuery({
     queryKey: ['whatsapp-broadcast-detail', detailCampaignId],
@@ -720,13 +737,13 @@ export const WhatsAppBroadcast = () => {
 
             {/* Search Input */}
             <div className="relative">
-              <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={productSearch}
                 onChange={(e) => setProductSearch(e.target.value)}
                 placeholder="Search products by name or SKU to add..."
-                className="w-full h-10 pl-10 pr-4 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors"
+                className="w-full h-9 pl-8 pr-3 text-[13px] bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
               />
             </div>
 
@@ -1011,14 +1028,14 @@ export const WhatsAppBroadcast = () => {
             {audienceType === 'SELECTED' && (
               <div className="space-y-2.5">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <div className="relative flex-1 min-w-[200px]">
-                    <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <div className="relative flex-1 min-w-[180px]">
+                    <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       value={customerSearch}
                       onChange={(e) => setCustomerSearch(e.target.value)}
                       placeholder="Search customer name or mobile..."
-                      className="w-full h-9 pl-9 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-emerald-500"
+                      className="w-full h-9 pl-8 pr-3 text-[13px] bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
                     />
                   </div>
                   <Button type="button" variant="outline" size="sm" onClick={selectAllVisibleCustomers}>
@@ -1221,14 +1238,7 @@ export const WhatsAppBroadcast = () => {
                     <td className="py-3.5 px-4 text-right font-bold text-red-600">{c.failedCount}</td>
                     <td className="py-3.5 px-4 text-right font-semibold text-slate-700">{c.totalCount}</td>
                     <td className="py-3.5 px-6 text-right">
-                      <Button
-                        variant="text"
-                        size="sm"
-                        startIcon={<Eye className="h-3.5 w-3.5" />}
-                        onClick={() => setDetailCampaignId(c._id)}
-                      >
-                        View
-                      </Button>
+                      <ActionIconButton variant="view" label="View Broadcast Details" onClick={() => setDetailCampaignId(c._id)} />
                     </td>
                   </tr>
                 );

@@ -6,6 +6,7 @@ export const whatsappApi = {
   logout: () => axiosClient.post('/whatsapp/logout'),
   toggleAutoSend: (enabled) => axiosClient.post('/whatsapp/auto-send', { enabled }),
   sendTestMessage: (data) => axiosClient.post('/whatsapp/test', data),
+  sendPaymentReminder: (customerId) => axiosClient.post(`/whatsapp/remind-due/${customerId}`),
 
   // Owner-only customer broadcasts
   getBroadcastAudience: (params) => axiosClient.get('/whatsapp/broadcasts/audience', { params }),

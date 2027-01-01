@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Phone,
   Mail,
@@ -10,8 +11,10 @@ import {
   Eye,
   CheckCircle2,
   CreditCard,
-  History
+  History,
+  Clock
 } from 'lucide-react';
+import { crmApi } from '../../api/crmApi';
 import { useCustomerLedger, useCustomers } from '../../hooks/useCustomers';
 import { useAuth } from '../../hooks/useAuth';
 import { hasPermission } from '../../utils/permissions';
@@ -26,6 +29,7 @@ import { toast } from '../ui/toast/toastService';
 
 export const CustomerLedgerDrawer = ({ customerId, onClose }) => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { user } = useAuth();
   const [drawerTab, setDrawerTab] = useState('invoices');
   const [showPaymentForm, setShowPaymentForm] = useState(false);
@@ -33,9 +37,41 @@ export const CustomerLedgerDrawer = ({ customerId, onClose }) => {
   const [paymentMethod, setPaymentMethod] = useState('CASH');
   const [referenceNumber, setReferenceNumber] = useState('');
   const [notes, setNotes] = useState('');
+  const [followUpDate, setFollowUpDate] = useState('');
+  const [followUpType, setFollowUpType] = useState('CALL');
+  const [followUpNotes, setFollowUpNotes] = useState('');
 
   const { ledger, isLoading, isError } = useCustomerLedger(customerId);
   const { recordPayment, isRecordingPayment } = useCustomers({}, { enabled: false });
+
+  const { data: followUpsRes } = useQuery({
+    queryKey: ['customer-followups', customerId],
+    queryFn: () => crmApi.getCustomerFollowUps(customerId),
+    enabled: Boolean(customerId) && drawerTab === 'followups',
+  });
+  const customerFollowUps = followUpsRes?.data || [];
+
+  const createFollowUpMutation = useMutation({
+    mutationFn: (payload) => crmApi.createFollowUp(payload),
+    onSuccess: () => {
+      toast.success('Customer follow-up scheduled!');
+      setFollowUpDate('');
+      setFollowUpNotes('');
+      queryClient.invalidateQueries({ queryKey: ['customer-followups', customerId] });
+      queryClient.invalidateQueries({ queryKey: ['crm-alerts'] });
+    },
+    onError: (err) => toast.error(err.message || 'Failed to schedule follow-up.'),
+  });
+
+  const completeFollowUpMutation = useMutation({
+    mutationFn: (id) => crmApi.updateFollowUpStatus(id, 'COMPLETED'),
+    onSuccess: () => {
+      toast.success('Follow-up marked completed.');
+      queryClient.invalidateQueries({ queryKey: ['customer-followups', customerId] });
+      queryClient.invalidateQueries({ queryKey: ['crm-alerts'] });
+    },
+    onError: (err) => toast.error(err.message || 'Failed to update follow-up.'),
+  });
 
   const canUpdateCustomer = hasPermission(user, 'customers.update');
   const canCreateSale = hasPermission(user, 'sales.create');
@@ -276,6 +312,15 @@ export const CustomerLedgerDrawer = ({ customerId, onClose }) => {
             >
               Payment History ({payments.length})
             </button>
+            <button
+              type="button"
+              onClick={() => setDrawerTab('followups')}
+              className={`px-3 py-2 text-xs font-bold border-b-2 transition-colors ${
+                drawerTab === 'followups' ? 'border-primary-500 text-primary-600' : 'border-transparent text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              Follow-Ups
+            </button>
           </div>
 
           {drawerTab === 'invoices' ? (
@@ -326,7 +371,7 @@ export const CustomerLedgerDrawer = ({ customerId, onClose }) => {
                 </div>
               )}
             </div>
-          ) : (
+          ) : drawerTab === 'payments' ? (
             <div className="space-y-2.5">
               {payments.map((pay) => (
                 <div
@@ -357,6 +402,89 @@ export const CustomerLedgerDrawer = ({ customerId, onClose }) => {
                   No due-balance payments recorded yet.
                 </div>
               )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {hasPermission(user, 'crm.create') && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!followUpDate) return toast.error('Pick a follow-up date and time.');
+                    createFollowUpMutation.mutate({
+                      customerId,
+                      type: followUpType,
+                      scheduledDate: followUpDate,
+                      notes: followUpNotes.trim() || undefined,
+                    });
+                  }}
+                  className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5"
+                >
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="datetime-local"
+                      value={followUpDate}
+                      onChange={(e) => setFollowUpDate(e.target.value)}
+                      className="h-9 px-2.5 text-xs bg-white border border-slate-200 rounded-lg"
+                    />
+                    <Select
+                      value={followUpType}
+                      onChange={(e) => setFollowUpType(e.target.value)}
+                      options={[
+                        { value: 'CALL', label: 'Call' },
+                        { value: 'MEETING', label: 'Meeting' },
+                        { value: 'EMAIL', label: 'Email' },
+                        { value: 'OTHER', label: 'Payment Visit' },
+                      ]}
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={followUpNotes}
+                      onChange={(e) => setFollowUpNotes(e.target.value)}
+                      placeholder="Reminder note (e.g. Call for ₹5000 payment)..."
+                      className="flex-1 h-9 px-2.5 text-xs bg-white border border-slate-200 rounded-lg"
+                    />
+                    <Button type="submit" size="sm" variant="primary" loading={createFollowUpMutation.isPending}>
+                      Add
+                    </Button>
+                  </div>
+                </form>
+              )}
+
+              <div className="space-y-2">
+                {customerFollowUps.map((f) => (
+                  <div key={f._id} className="p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <Badge variant={f.status === 'COMPLETED' ? 'success' : f.status === 'CANCELLED' ? 'neutral' : 'warning'}>
+                          {f.status}
+                        </Badge>
+                        <span className="font-bold text-slate-800">{f.type}</span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        {new Date(f.scheduledDate).toLocaleString('en-IN')}
+                      </p>
+                      {f.notes && <p className="text-[11px] text-slate-600 mt-0.5">{f.notes}</p>}
+                    </div>
+                    {f.status === 'SCHEDULED' && hasPermission(user, 'crm.update') && (
+                      <Button
+                        type="button"
+                        variant="text"
+                        size="sm"
+                        className="text-emerald-700 hover:bg-emerald-50 shrink-0"
+                        onClick={() => completeFollowUpMutation.mutate(f._id)}
+                      >
+                        Done
+                      </Button>
+                    )}
+                  </div>
+                ))}
+                {customerFollowUps.length === 0 && (
+                  <p className="py-8 text-center text-xs text-slate-400">No follow-ups scheduled for this customer.</p>
+                )}
+              </div>
             </div>
           )}
         </div>

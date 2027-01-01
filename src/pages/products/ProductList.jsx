@@ -21,14 +21,14 @@ import { categoryApi } from '../../api/categoryApi';
 import { brandApi } from '../../api/brandApi';
 import { Button } from '../../components/ui/Button';
 import { Table } from '../../components/ui/Table';
-import { Card } from '../../components/ui/Card';
+import { FilterBar } from '../../components/ui/FilterBar';
 import { Badge } from '../../components/ui/Badge';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { Select } from '../../components/ui/Select';
 import { Pagination } from '../../components/ui/Pagination';
 import { Modal } from '../../components/ui/Modal';
 import { TextField } from '../../components/ui/TextField';
-import { toast } from '../../components/ui/toast/toastService';
+import { ActionIconButton } from '../../components/ui/ActionIconButton';
 
 const adjustmentSchema = Yup.object().shape({
   type: Yup.string().required('Adjustment type is required'),
@@ -113,8 +113,8 @@ export const ProductList = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap select-none">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3 flex-wrap select-none">
         <div className="flex items-center gap-2">
           <Package className="h-6 w-6 text-slate-500" />
           <div>
@@ -132,7 +132,7 @@ export const ProductList = () => {
       </div>
 
       {/* Filtering Panel */}
-      <Card className="p-4" bodyClassName="flex flex-col sm:flex-row gap-4 items-center">
+      <FilterBar>
         <SearchInput
           value={search}
           onChange={(e) => {
@@ -140,11 +140,12 @@ export const ProductList = () => {
             setPage(1);
           }}
           placeholder="Search SKU or Name..."
-          className="flex-1"
+          className="w-full sm:flex-1 sm:min-w-[200px]"
         />
 
-        <div className="flex items-center gap-3 w-full sm:w-auto flex-wrap">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
           <Select
+            size="sm"
             placeholder="All Categories"
             value={categoryId}
             onChange={(e) => {
@@ -152,10 +153,11 @@ export const ProductList = () => {
               setPage(1);
             }}
             options={categoriesQuery.data?.map(c => ({ value: c._id, label: c.name })) || []}
-            className="w-full sm:w-48"
+            className="w-full sm:w-44"
           />
 
           <Select
+            size="sm"
             placeholder="All Brands"
             value={brandId}
             onChange={(e) => {
@@ -163,10 +165,10 @@ export const ProductList = () => {
               setPage(1);
             }}
             options={brandsQuery.data?.map(b => ({ value: b._id, label: b.name })) || []}
-            className="w-full sm:w-48"
+            className="w-full sm:w-44"
           />
         </div>
-      </Card>
+      </FilterBar>
 
       {/* Catalog Table */}
       <Table
@@ -206,48 +208,32 @@ export const ProductList = () => {
               {getStockBadge(prod.quantity, prod.minimumStock)}
             </td>
             <td className="px-6 py-4 whitespace-nowrap">
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="text"
-                  size="sm"
-                  startIcon={<Boxes className="h-4 w-4" />}
+              <div className="flex items-center gap-1.5">
+                <ActionIconButton
+                  variant="adjust"
+                  label="Adjust Stock"
                   onClick={() => {
                     setSelectedProduct(prod);
                     setIsAdjustModalOpen(true);
                   }}
-                  className="text-primary-600 hover:bg-primary-50"
-                >
-                  Adjust
-                </Button>
+                />
                 {user?.role === 'OWNER' && (
-                  <Button
-                    variant="text"
-                    size="sm"
-                    startIcon={<Megaphone className="h-4 w-4" />}
+                  <ActionIconButton
+                    variant="announce"
+                    label="Announce on WhatsApp"
                     onClick={() => navigate(`/settings/whatsapp-broadcast?productId=${prod._id}`)}
-                    className="text-emerald-700 hover:bg-emerald-50"
-                    title="Announce this product/stock to customers on WhatsApp"
-                  >
-                    Announce
-                  </Button>
+                  />
                 )}
-                <Button
-                  variant="text"
-                  size="sm"
-                  startIcon={<Edit className="h-4 w-4" />}
+                <ActionIconButton
+                  variant="edit"
+                  label="Edit Product"
                   onClick={() => navigate(`/products/${prod._id}/edit`)}
-                >
-                  Edit
-                </Button>
-                <Button
-                  variant="text"
-                  size="sm"
-                  startIcon={<Trash2 className="h-4 w-4" />}
+                />
+                <ActionIconButton
+                  variant="delete"
+                  label="Delete Product"
                   onClick={() => handleDelete(prod._id)}
-                  className="text-red-500 hover:bg-red-50 hover:text-red-700"
-                >
-                  Delete
-                </Button>
+                />
               </div>
             </td>
           </tr>

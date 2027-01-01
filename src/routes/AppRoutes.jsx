@@ -19,6 +19,7 @@ const CategoriesBrands = lazy(() => import('../pages/products/CategoriesBrands')
 const InventoryHistory = lazy(() => import('../pages/inventory/InventoryHistory').then((m) => ({ default: m.InventoryHistory || m.default })));
 const CustomersSuppliers = lazy(() => import('../pages/customers/CustomersSuppliers').then((m) => ({ default: m.CustomersSuppliers || m.default })));
 const SalesList = lazy(() => import('../pages/sales/SalesList').then((m) => ({ default: m.SalesList || m.default })));
+const QuotationsManager = lazy(() => import('../pages/sales/QuotationsManager').then((m) => ({ default: m.QuotationsManager || m.default })));
 const SalesForm = lazy(() => import('../pages/sales/SalesForm').then((m) => ({ default: m.SalesForm || m.default })));
 const InvoicePrint = lazy(() => import('../pages/sales/InvoicePrint').then((m) => ({ default: m.InvoicePrint || m.default })));
 const PublicInvoiceView = lazy(() => import('../pages/public/PublicInvoiceView').then((m) => ({ default: m.PublicInvoiceView || m.default })));
@@ -28,6 +29,7 @@ const LeadsManager = lazy(() => import('../pages/crm/LeadsManager').then((m) => 
 const TimelineActivities = lazy(() => import('../pages/crm/TimelineActivities').then((m) => ({ default: m.TimelineActivities || m.default })));
 const EmployeesManager = lazy(() => import('../pages/employees/EmployeesManager').then((m) => ({ default: m.EmployeesManager || m.default })));
 const BusinessReports = lazy(() => import('../pages/reports/BusinessReports').then((m) => ({ default: m.BusinessReports || m.default })));
+const ExpensesManager = lazy(() => import('../pages/expenses/ExpensesManager').then((m) => ({ default: m.ExpensesManager || m.default })));
 const BusinessProfile = lazy(() => import('../pages/settings/BusinessProfile').then((m) => ({ default: m.BusinessProfile || m.default })));
 const WhatsAppGatewaySettings = lazy(() => import('../pages/settings/WhatsAppGatewaySettings').then((m) => ({ default: m.WhatsAppGatewaySettings || m.default })));
 const WhatsAppBroadcast = lazy(() => import('../pages/settings/WhatsAppBroadcast').then((m) => ({ default: m.WhatsAppBroadcast || m.default })));
@@ -92,6 +94,7 @@ export const AppRoutes = () => {
 
         {/* Sales */}
         <Route path="/sales" element={<ProtectedRoute inline requiredPermission="sales.view"><SalesList /></ProtectedRoute>} />
+        <Route path="/quotations" element={<ProtectedRoute inline requiredPermission="sales.view"><QuotationsManager /></ProtectedRoute>} />
         <Route path="/sales/new" element={<ProtectedRoute inline requiredPermission="sales.create"><SalesForm /></ProtectedRoute>} />
         <Route path="/invoices/:id" element={<ProtectedRoute inline requiredPermission="sales.view"><InvoicePrint /></ProtectedRoute>} />
 
@@ -102,6 +105,7 @@ export const AppRoutes = () => {
         {/* Finance & Reports */}
         <Route path="/gst" element={<ProtectedRoute inline requiredPermission="reports.view"><BusinessReports /></ProtectedRoute>} />
         <Route path="/reports" element={<ProtectedRoute inline requiredPermission="reports.view"><BusinessReports /></ProtectedRoute>} />
+        <Route path="/expenses" element={<ProtectedRoute inline requiredPermission="reports.view"><ExpensesManager /></ProtectedRoute>} />
 
         {/* Management & Settings */}
         <Route path="/employees" element={<ProtectedRoute inline requiredPermission="employees.view"><EmployeesManager /></ProtectedRoute>} />

@@ -6,9 +6,10 @@ export const useDashboard = () => {
     queryKey: ['dashboard-stats'],
     queryFn: () => dashboardApi.getStats(),
     select: (res) => res.data,
-    refetchInterval: 30000, // Background real-time update every 30s
-    staleTime: 5000,
-    refetchOnWindowFocus: true,
+    refetchInterval: 60000, // Refresh every 60s only while tab is active
+    refetchIntervalInBackground: false,
+    staleTime: 30000,
+    refetchOnWindowFocus: false,
   });
 
   return {

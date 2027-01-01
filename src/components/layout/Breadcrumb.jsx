@@ -11,7 +11,7 @@ export const Breadcrumb = () => {
   if (pathnames.length === 0 || pathnames[0] === 'dashboard') return null;
 
   return (
-    <nav className="flex items-center gap-1.5 text-xs text-slate-500 font-semibold select-none pb-4 print:hidden">
+    <nav className="flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs text-slate-500 font-semibold select-none pb-2 sm:pb-3.5 overflow-x-auto print:hidden">
       <Link to="/dashboard" className="hover:text-slate-700 transition-colors flex items-center gap-1">
         <Home className="h-3.5 w-3.5" />
       </Link>

@@ -27,9 +27,9 @@ export const TextField = ({
           {label}
         </Label>
       )}
-      <div className="relative rounded-xl shadow-sm">
+      <div className="relative rounded-lg sm:rounded-xl shadow-sm">
         {startIcon && (
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+          <div className="absolute inset-y-0 left-0 pl-2.5 sm:pl-3.5 flex items-center pointer-events-none text-slate-400">
             {startIcon}
           </div>
         )}
@@ -43,9 +43,9 @@ export const TextField = ({
           disabled={disabled}
           placeholder={placeholder}
           className={`
-            block w-full rounded-xl border transition-all duration-200 text-sm py-2.5 px-3.5
-            ${startIcon ? 'pl-10' : ''}
-            ${endIcon ? 'pr-10' : ''}
+            block w-full rounded-lg sm:rounded-xl border transition-all duration-200 text-[13px] sm:text-sm py-2 px-3 sm:py-2.5 sm:px-3.5
+            ${startIcon ? 'pl-9 sm:pl-10' : ''}
+            ${endIcon ? 'pr-9 sm:pr-10' : ''}
             ${disabled ? 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed' : 'bg-white text-slate-900'}
             ${hasError 
               ? 'border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500' 

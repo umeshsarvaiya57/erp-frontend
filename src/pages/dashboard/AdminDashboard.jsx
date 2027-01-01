@@ -17,9 +17,11 @@ import { resolveAssetUrl } from '../../utils/formatters';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Table } from '../../components/ui/Table';
+import { ActionIconButton } from '../../components/ui/ActionIconButton';
 import { Modal } from '../../components/ui/Modal';
 import { TextField } from '../../components/ui/TextField';
 import { Select } from '../../components/ui/Select';
+import { SearchInput } from '../../components/ui/SearchInput';
 import { Avatar } from '../../components/ui/Avatar';
 import { Badge } from '../../components/ui/Badge';
 import { useAuth } from '../../hooks/useAuth';
@@ -165,18 +167,18 @@ export const AdminDashboard = () => {
               <h2 className="text-xl font-bold text-slate-900">Registered Businesses</h2>
               <p className="text-xs text-slate-500 font-medium">Create and manage multi-tenant shop environments</p>
             </div>
-            <div className="flex items-center gap-3">
-              <input
-                type="text"
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto">
+              <SearchInput
                 placeholder="Search business..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="rounded-xl border border-slate-300 bg-white text-slate-900 text-sm py-2 px-3 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                className="w-full sm:w-64"
               />
               <Button
                 variant="primary"
                 startIcon={<Plus className="h-4 w-4" />}
                 onClick={() => setIsModalOpen(true)}
+                className="shrink-0"
               >
                 Create Business Tenant
               </Button>
@@ -211,15 +213,12 @@ export const AdminDashboard = () => {
                   </Badge>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <Button
-                    variant={biz.isActive ? 'outline' : 'success'}
-                    size="sm"
-                    startIcon={<Power className="h-3.5 w-3.5" />}
+                  <ActionIconButton
+                    variant={biz.isActive ? 'powerOff' : 'powerOn'}
+                    label={biz.isActive ? 'Suspend Business' : 'Reactivate Business'}
                     loading={statusMutation.isPending && statusMutation.variables?.id === biz._id}
                     onClick={() => handleToggleStatus(biz._id, biz.isActive)}
-                  >
-                    {biz.isActive ? 'Suspend' : 'Reactivate'}
-                  </Button>
+                  />
                 </td>
               </tr>
             ))}
