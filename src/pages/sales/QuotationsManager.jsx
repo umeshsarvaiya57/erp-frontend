@@ -9,7 +9,7 @@ import { useDebounce } from '../../hooks/useDebounce';
 import { formatCurrency } from '../../utils/formatters';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
-import { Table } from '../../components/ui/Table';
+import { Table, TableEmptyRow } from '../../components/ui/Table';
 import { FilterBar } from '../../components/ui/FilterBar';
 import { Modal } from '../../components/ui/Modal';
 import { SearchInput } from '../../components/ui/SearchInput';
@@ -207,11 +207,11 @@ export const QuotationsManager = () => {
           </tr>
         ))}
         {quotations.length === 0 && !isLoading && (
-          <tr>
-            <td colSpan="7" className="px-6 py-12 text-center text-slate-400">
-              No quotations yet. Click "New Quotation" to create an estimate.
-            </td>
-          </tr>
+          <TableEmptyRow
+            colSpan={7}
+            title="No quotations yet"
+            description='Click "New Quotation" to create an estimate.'
+          />
         )}
       </Table>
 

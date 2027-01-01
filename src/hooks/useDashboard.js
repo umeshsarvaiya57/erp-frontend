@@ -19,7 +19,6 @@ export const useDashboard = () => {
     isError: dashboardQuery.isError,
     error: dashboardQuery.error,
     refetch: dashboardQuery.refetch,
-    dataUpdatedAt: dashboardQuery.dataUpdatedAt,
   };
 };
 

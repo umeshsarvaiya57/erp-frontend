@@ -4,7 +4,7 @@ import { ShoppingCart, Plus, RefreshCw } from 'lucide-react';
 import { usePurchases } from '../../hooks/usePurchases';
 import { useDebounce } from '../../hooks/useDebounce';
 import { formatCurrency } from '../../utils/formatters';
-import { Table } from '../../components/ui/Table';
+import { Table, TableEmptyRow } from '../../components/ui/Table';
 import { FilterBar } from '../../components/ui/FilterBar';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
@@ -113,11 +113,11 @@ export const PurchasesList = () => {
           </tr>
         ))}
         {purchases.length === 0 && !isLoading && (
-          <tr>
-            <td colSpan="9" className="px-6 py-12 text-center text-slate-400 font-medium">
-              No purchase orders recorded yet. Click "New Purchase Order" to register one.
-            </td>
-          </tr>
+          <TableEmptyRow
+            colSpan={9}
+            title="No purchase orders recorded yet"
+            description='Click "New Purchase Order" to register one or try another search.'
+          />
         )}
       </Table>
 

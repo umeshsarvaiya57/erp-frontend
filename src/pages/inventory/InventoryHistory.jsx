@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Boxes } from 'lucide-react';
 import { useInventory } from '../../hooks/useInventory';
-import { Table } from '../../components/ui/Table';
+import { Table, TableEmptyRow } from '../../components/ui/Table';
 import { Pagination } from '../../components/ui/Pagination';
 import { Badge } from '../../components/ui/Badge';
 import { formatLabel } from '../../utils/formatters';
@@ -69,11 +69,11 @@ export const InventoryHistory = () => {
           </tr>
         ))}
         {transactions.length === 0 && !isLoading && (
-          <tr>
-            <td colSpan="8" className="px-6 py-8 text-center text-slate-400 font-medium">
-              No stock movements recorded yet.
-            </td>
-          </tr>
+          <TableEmptyRow
+            colSpan={8}
+            title="No stock movements recorded yet"
+            description="Stock purchases, sales, and adjustments will appear here."
+          />
         )}
       </Table>
 

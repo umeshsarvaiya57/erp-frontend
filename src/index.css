@@ -46,10 +46,21 @@ table td * {
   font-weight: 400 !important;
 }
 
-table td {
+table td:not([colspan]) {
   padding: 0.25rem 0.75rem !important;
   font-size: 13px !important;
   line-height: 1.25;
+}
+
+table td[colspan] {
+  padding: 2rem 1.25rem !important;
+  text-align: center;
+  width: 100%;
+  vertical-align: middle;
+}
+
+table td[colspan] .empty-state-title {
+  font-weight: 600 !important;
 }
 
 /* Compact typography and spacing on small screens (< 640px) */
@@ -68,8 +79,12 @@ table td {
     font-size: 11.5px !important;
   }
 
-  table td {
+  table td:not([colspan]) {
     padding: 0.25rem 0.5rem !important;
     font-size: 11.5px !important;
+  }
+
+  table td[colspan] {
+    padding: 1.5rem 0.75rem !important;
   }
 }

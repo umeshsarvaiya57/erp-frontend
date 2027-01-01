@@ -1,5 +1,36 @@
 import React from 'react';
+import { Inbox } from 'lucide-react';
 import { Loader } from './Loader';
+
+export const TableEmptyRow = ({
+  colSpan,
+  title = 'No records found',
+  description = '',
+  icon: Icon = Inbox,
+  compact = false,
+}) => (
+  <tr className="bg-white hover:bg-white">
+    <td colSpan={colSpan} className="table-empty-cell text-center">
+      <div
+        className={`flex flex-col items-center justify-center w-full max-w-sm sm:max-w-md mx-auto px-4 ${
+          compact ? 'min-h-[120px] sm:min-h-[140px] py-2' : 'min-h-[155px] sm:min-h-[195px] py-3'
+        }`}
+      >
+        <div className="flex items-center justify-center h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-slate-100 text-slate-400 mb-2.5 sm:mb-3 border border-slate-200/70">
+          <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
+        </div>
+        <p className="empty-state-title text-[13px] sm:text-sm text-slate-800 leading-snug">
+          {title}
+        </p>
+        {description && (
+          <p className="text-[11.5px] sm:text-xs text-slate-400 mt-1 leading-relaxed">
+            {description}
+          </p>
+        )}
+      </div>
+    </td>
+  </tr>
+);
 
 export const Table = ({
   headers = [],
@@ -23,9 +54,11 @@ export const Table = ({
           <tbody className="divide-y divide-slate-100 bg-white text-slate-600 font-normal">
             {loading ? (
               <tr>
-                <td colSpan={headers.length} className="px-3 py-8 sm:px-6 sm:py-12 text-center">
-                  <Loader size="md" />
-                  <span className="text-xs text-slate-400 mt-2 block font-medium">Loading data...</span>
+                <td colSpan={headers.length} className="text-center">
+                  <div className="flex flex-col items-center justify-center min-h-[155px] sm:min-h-[195px]">
+                    <Loader size="md" />
+                    <span className="text-xs text-slate-400 mt-2 block font-medium">Loading data...</span>
+                  </div>
                 </td>
               </tr>
             ) : (

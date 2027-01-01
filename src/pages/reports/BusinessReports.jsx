@@ -9,6 +9,7 @@ import { Card } from '../../components/ui/Card';
 import { PageContentSkeleton } from '../../components/ui/Skeleton';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { TableEmptyRow } from '../../components/ui/Table';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -408,7 +409,12 @@ export const BusinessReports = () => {
                     </tr>
                   ))}
                   {!isDaybookLoading && (daybook.entries || []).length === 0 && (
-                    <tr><td colSpan="7" className="py-10 text-center text-slate-400">No transactions recorded on {daybookDate}.</td></tr>
+                    <TableEmptyRow
+                    colSpan={7}
+                    title={`No transactions recorded on ${daybookDate}`}
+                    description="Sales, collections, purchases, and expenses for this day will appear here."
+                    compact
+                  />
                   )}
                 </tbody>
               </table>
@@ -498,7 +504,12 @@ export const BusinessReports = () => {
                     </tr>
                   ))}
                   {!isGstr1Loading && (gstr1Res?.data?.hsnSummary || []).length === 0 && (
-                    <tr><td colSpan="8" className="py-8 text-center text-slate-400">No completed sales in this period.</td></tr>
+                    <TableEmptyRow
+                    colSpan={8}
+                    title="No completed sales in this period"
+                    description="Adjust the date range to view the HSN / SAC summary."
+                    compact
+                  />
                   )}
                 </tbody>
               </table>

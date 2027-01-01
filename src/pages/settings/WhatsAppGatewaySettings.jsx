@@ -338,16 +338,7 @@ export const WhatsAppGatewaySettings = () => {
             </form>
           </Card>
 
-          {/* Security & Zero Fees Info */}
-          <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-2 text-xs text-slate-600">
-            <div className="flex items-center gap-2 font-bold text-slate-800">
-              <ShieldCheck className="h-4 w-4 text-emerald-600" />
-              <span>100% Free & Self-Hosted</span>
-            </div>
-            <p className="text-[11px] leading-relaxed text-slate-500">
-              This gateway runs directly inside your Node.js backend using WhatsApp Web multi-device sessions. No Meta fees, no third-party SMS costs, and no monthly subscriptions.
-            </p>
-          </div>
+         
         </div>
       </div>
     </div>

@@ -4,7 +4,7 @@ import { ShoppingBag, Plus, Printer, RefreshCw, Eye, RotateCcw } from 'lucide-re
 import { useSales } from '../../hooks/useSales';
 import { useDebounce } from '../../hooks/useDebounce';
 import { formatCurrency } from '../../utils/formatters';
-import { Table } from '../../components/ui/Table';
+import { Table, TableEmptyRow } from '../../components/ui/Table';
 import { FilterBar } from '../../components/ui/FilterBar';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
@@ -126,11 +126,11 @@ export const SalesList = () => {
           </tr>
         ))}
         {sales.length === 0 && !isLoading && (
-          <tr>
-            <td colSpan="9" className="px-6 py-12 text-center text-slate-400 font-medium">
-              No sales invoices found. Click "New Sales Invoice" to build one.
-            </td>
-          </tr>
+          <TableEmptyRow
+            colSpan={9}
+            title="No sales invoices found"
+            description='Click "New Sales Invoice" to build one or adjust your search.'
+          />
         )}
       </Table>
 

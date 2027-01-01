@@ -7,7 +7,7 @@ import { categoryApi } from '../../api/categoryApi';
 import { brandApi } from '../../api/brandApi';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
-import { Table } from '../../components/ui/Table';
+import { Table, TableEmptyRow } from '../../components/ui/Table';
 import { ActionIconButton } from '../../components/ui/ActionIconButton';
 import { TextField } from '../../components/ui/TextField';
 import { toast } from '../../components/ui/toast/toastService';
@@ -164,11 +164,12 @@ export const CategoriesBrands = () => {
               </tr>
             ))}
             {categories.length === 0 && !categoriesQuery.isLoading && (
-              <tr>
-                <td colSpan="3" className="px-6 py-8 text-center text-slate-400 font-medium">
-                  No categories added yet.
-                </td>
-              </tr>
+              <TableEmptyRow
+                colSpan={3}
+                title="No categories added yet"
+                description="Use the form above to add your first category."
+                compact
+              />
             )}
           </Table>
         </Card>
@@ -227,11 +228,12 @@ export const CategoriesBrands = () => {
               </tr>
             ))}
             {brands.length === 0 && !brandsQuery.isLoading && (
-              <tr>
-                <td colSpan="3" className="px-6 py-8 text-center text-slate-400 font-medium">
-                  No brands added yet.
-                </td>
-              </tr>
+              <TableEmptyRow
+                colSpan={3}
+                title="No brands added yet"
+                description="Use the form above to add your first brand."
+                compact
+              />
             )}
           </Table>
         </Card>

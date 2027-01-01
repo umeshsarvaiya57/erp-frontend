@@ -14,7 +14,7 @@ import { CustomerLedgerDrawer } from '../../components/customers/CustomerLedgerD
 import { SupplierLedgerDrawer } from '../../components/suppliers/SupplierLedgerDrawer';
 import { FilterBar } from '../../components/ui/FilterBar';
 import { Button } from '../../components/ui/Button';
-import { Table } from '../../components/ui/Table';
+import { Table, TableEmptyRow } from '../../components/ui/Table';
 import { Modal } from '../../components/ui/Modal';
 import { TextField } from '../../components/ui/TextField';
 import { TextArea } from '../../components/ui/TextArea';
@@ -315,11 +315,11 @@ export const CustomersSuppliers = () => {
               );
             })}
             {customers.length === 0 && !isCustLoading && (
-              <tr>
-                <td colSpan="6" className="px-6 py-12 text-center text-slate-400 font-medium">
-                  No customers found. Click "Register Customer" to add one.
-                </td>
-              </tr>
+              <TableEmptyRow
+                colSpan={6}
+                title="No customers found"
+                description='Click "Register Customer" to add one or try a different search.'
+              />
             )}
           </Table>
 
@@ -379,11 +379,11 @@ export const CustomersSuppliers = () => {
               </tr>
             ))}
             {suppliers.length === 0 && !isSuppLoading && (
-              <tr>
-                <td colSpan="5" className="px-6 py-12 text-center text-slate-400 font-medium">
-                  No suppliers found. Click "Register Supplier" to add one.
-                </td>
-              </tr>
+              <TableEmptyRow
+                colSpan={5}
+                title="No suppliers found"
+                description='Click "Register Supplier" to add one or try a different search.'
+              />
             )}
           </Table>
 

@@ -16,7 +16,7 @@ import { businessApi } from '../../api/businessApi';
 import { resolveAssetUrl } from '../../utils/formatters';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { Table } from '../../components/ui/Table';
+import { Table, TableEmptyRow } from '../../components/ui/Table';
 import { ActionIconButton } from '../../components/ui/ActionIconButton';
 import { Modal } from '../../components/ui/Modal';
 import { TextField } from '../../components/ui/TextField';
@@ -223,11 +223,11 @@ export const AdminDashboard = () => {
               </tr>
             ))}
             {businesses.length === 0 && !businessesQuery.isLoading && (
-              <tr>
-                <td colSpan="6" className="px-6 py-8 text-center text-slate-400 font-medium">
-                  No businesses found.
-                </td>
-              </tr>
+              <TableEmptyRow
+                colSpan={6}
+                title="No businesses found"
+                description="Try a different search term or create a new business tenant."
+              />
             )}
           </Table>
         </div>
@@ -265,11 +265,12 @@ export const AdminDashboard = () => {
               </tr>
             ))}
             {metrics.recentLogs.length === 0 && !dashboardQuery.isLoading && (
-              <tr>
-                <td colSpan="5" className="px-6 py-8 text-center text-slate-400 font-medium">
-                  No audit logs recorded yet.
-                </td>
-              </tr>
+              <TableEmptyRow
+                colSpan={5}
+                title="No audit logs recorded yet"
+                description="System actions will appear here as activity occurs."
+                compact
+              />
             )}
           </Table>
         </div>

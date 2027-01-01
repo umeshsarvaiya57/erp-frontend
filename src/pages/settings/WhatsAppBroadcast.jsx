@@ -40,6 +40,7 @@ import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { TextField } from '../../components/ui/TextField';
+import { TableEmptyRow } from '../../components/ui/Table';
 import { ActionIconButton } from '../../components/ui/ActionIconButton';
 import { toast } from '../../components/ui/toast/toastService';
 
@@ -1244,11 +1245,12 @@ export const WhatsAppBroadcast = () => {
                 );
               })}
               {campaigns.length === 0 && (
-                <tr>
-                  <td colSpan="8" className="py-10 text-center text-slate-400">
-                    No broadcasts sent yet. Select products or write a message above to send your first update.
-                  </td>
-                </tr>
+                <TableEmptyRow
+                  colSpan={8}
+                  title="No broadcasts sent yet"
+                  description="Select products or write a message above to send your first update."
+                  compact
+                />
               )}
             </tbody>
           </table>

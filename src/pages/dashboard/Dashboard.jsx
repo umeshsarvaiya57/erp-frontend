@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   AreaChart, 
@@ -18,7 +18,6 @@ import {
   Users2, 
   AlertTriangle,
   PackageCheck,
-  History,
   RotateCw,
   Plus,
   ArrowUpRight,
@@ -33,16 +32,14 @@ import {
 import { useDashboard } from '../../hooks/useDashboard';
 import { Card } from '../../components/ui/Card';
 import { PageContentSkeleton } from '../../components/ui/Skeleton';
-import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { Table } from '../../components/ui/Table';
+import { Table, TableEmptyRow } from '../../components/ui/Table';
 import { DashboardAlertsCard } from '../../components/dashboard/DashboardAlertsCard';
 import { ActionIconButton } from '../../components/ui/ActionIconButton';
 
 export const Dashboard = () => {
   const navigate = useNavigate();
-  const { stats, isLoading, isFetching, refetch, dataUpdatedAt } = useDashboard();
-  const [activeTab, setActiveTab] = useState('activities'); // 'activities' or 'sales'
+  const { stats, isLoading, isFetching, refetch } = useDashboard();
 
   if (isLoading && !stats) {
     return <PageContentSkeleton />;
@@ -53,7 +50,6 @@ export const Dashboard = () => {
     chartData = [], 
     topProducts = [], 
     lowStockProducts = [], 
-    recentActivities = [], 
     recentSales = [] 
   } = stats || {};
 
@@ -64,8 +60,6 @@ export const Dashboard = () => {
       maximumFractionDigits: 2
     });
   };
-
-  const formattedTime = dataUpdatedAt ? new Date(dataUpdatedAt).toLocaleTimeString() : 'Live';
 
   // Calculate chart totals for header badges
   const total7DaySales = chartData.reduce((acc, curr) => acc + (curr.sales || 0), 0);
@@ -80,13 +74,7 @@ export const Dashboard = () => {
             <LayoutDashboard className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight leading-none">Dashboard Overview</h1>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/70">
-                <span className="h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                Live Synced • {formattedTime}
-              </span>
-            </div>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight leading-none">Dashboard Overview</h1>
             <p className="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5 sm:mt-1">Real-time business performance & sales telemetry</p>
           </div>
         </div>
@@ -383,115 +371,60 @@ export const Dashboard = () => {
               </tr>
             ))}
             {topProducts.length === 0 && (
-              <tr>
-                <td colSpan="4" className="px-6 py-8 text-center text-slate-400 font-semibold">
-                  No sales transactions logged yet. Create invoices to track top items.
-                </td>
-              </tr>
+              <TableEmptyRow
+                colSpan={4}
+                title="No sales transactions logged yet"
+                description="Create invoices to track top selling items."
+                compact
+              />
             )}
           </Table>
         </Card>
 
-        {/* Recent Invoices / Activity toggle */}
+        {/* Latest Invoices */}
         <Card
-          title={
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveTab('activities')}
-                className={`text-sm font-bold pb-0.5 border-b-2 transition-colors ${
-                  activeTab === 'activities' 
-                    ? 'border-primary-600 text-slate-900' 
-                    : 'border-transparent text-slate-400 hover:text-slate-600'
-                }`}
-              >
-                Recent Activity
-              </button>
-              <span className="text-slate-300">|</span>
-              <button
-                type="button"
-                onClick={() => setActiveTab('sales')}
-                className={`text-sm font-bold pb-0.5 border-b-2 transition-colors ${
-                  activeTab === 'sales' 
-                    ? 'border-primary-600 text-slate-900' 
-                    : 'border-transparent text-slate-400 hover:text-slate-600'
-                }`}
-              >
-                Latest Invoices
-              </button>
-            </div>
-          }
-          subtitle={activeTab === 'activities' ? 'Real-time audit telemetry' : 'Recently generated customer bills'}
+          title="Latest Invoices"
+          subtitle="Recently generated customer bills"
           headerAction={
             <Button
               variant="text"
               size="sm"
-              onClick={() => navigate(activeTab === 'activities' ? '/activities' : '/sales')}
+              onClick={() => navigate('/sales')}
               className="text-primary-600 text-xs font-semibold p-0 hover:bg-transparent flex items-center gap-1"
             >
               View All <ArrowUpRight className="h-3.5 w-3.5" />
             </Button>
           }
         >
-          {activeTab === 'activities' && (
-            <div className="space-y-3.5 pt-2">
-              {recentActivities.map((act) => (
-                <div key={act._id} className="flex gap-3.5 items-start select-none group">
-                  <div className="h-8 w-8 rounded-xl bg-slate-100 group-hover:bg-primary-50 group-hover:text-primary-600 transition-colors flex items-center justify-center shrink-0 text-slate-600 mt-0.5">
-                    <History className="h-4 w-4" />
+          <div className="space-y-3 pt-1">
+            {recentSales.map((sale) => (
+              <div 
+                key={sale._id} 
+                onClick={() => navigate(`/invoices/${sale._id}`)}
+                className="cursor-pointer p-3 rounded-xl border border-slate-100 hover:border-slate-200 hover:bg-slate-50/70 transition-all flex items-center justify-between gap-3 select-none"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="h-8 w-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                    <Receipt className="h-4 w-4" />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-slate-800 leading-snug whitespace-normal break-words">
-                      {act.description}
-                    </p>
-                    <span className="text-[10px] text-slate-400 font-medium block mt-0.5">
-                      By <span className="font-semibold text-slate-600">{act.createdBy?.name || 'System'}</span> • {new Date(act.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </span>
+                  <div>
+                    <span className="font-bold text-xs text-slate-900 block">{sale.invoiceNumber}</span>
+                    <span className="text-[11px] text-slate-500 font-medium">{sale.customerId?.name || 'Walk-in Client'}</span>
                   </div>
-                  <Badge variant="neutral" className="text-[9px] uppercase tracking-wider shrink-0">
-                    {act.type.replace(/_/g, ' ')}
-                  </Badge>
                 </div>
-              ))}
-              {recentActivities.length === 0 && (
-                <div className="py-8 text-center text-slate-400 font-medium select-none">
-                  No recent workspace actions logged.
-                </div>
-              )}
-            </div>
-          )}
 
-          {activeTab === 'sales' && (
-            <div className="space-y-3 pt-1">
-              {recentSales.map((sale) => (
-                <div 
-                  key={sale._id} 
-                  onClick={() => navigate(`/invoices/${sale._id}`)}
-                  className="cursor-pointer p-3 rounded-xl border border-slate-100 hover:border-slate-200 hover:bg-slate-50/70 transition-all flex items-center justify-between gap-3 select-none"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="h-8 w-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                      <Receipt className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <span className="font-bold text-xs text-slate-900 block">{sale.invoiceNumber}</span>
-                      <span className="text-[11px] text-slate-500 font-medium">{sale.customerId?.name || 'Walk-in Client'}</span>
-                    </div>
-                  </div>
-
-                  <div className="text-right">
-                    <span className="text-xs font-bold text-slate-900 block">₹ {formatCurrency(sale.grandTotal)}</span>
-                    <span className="text-[10px] text-slate-400 font-semibold">{new Date(sale.createdAt).toLocaleDateString()}</span>
-                  </div>
+                <div className="text-right">
+                  <span className="text-xs font-bold text-slate-900 block">₹ {formatCurrency(sale.grandTotal)}</span>
+                  <span className="text-[10px] text-slate-400 font-semibold">{new Date(sale.createdAt).toLocaleDateString()}</span>
                 </div>
-              ))}
-              {recentSales.length === 0 && (
-                <div className="py-8 text-center text-slate-400 font-medium select-none">
-                  No recent sales invoices recorded.
-                </div>
-              )}
-            </div>
-          )}
+              </div>
+            ))}
+            {recentSales.length === 0 && (
+              <div className="py-8 text-center text-slate-400 font-medium select-none">
+                No recent sales invoices recorded.
+              </div>
+            )}
+          </div>
         </Card>
       </div>
 

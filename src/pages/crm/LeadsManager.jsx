@@ -8,7 +8,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useDebounce } from '../../hooks/useDebounce';
 import { hasPermission } from '../../utils/permissions';
 import { formatCurrency, formatLabel } from '../../utils/formatters';
-import { Table } from '../../components/ui/Table';
+import { Table, TableEmptyRow } from '../../components/ui/Table';
 import { FilterBar } from '../../components/ui/FilterBar';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
@@ -204,11 +204,11 @@ export const LeadsManager = () => {
           </tr>
         ))}
         {leads.length === 0 && !isLoadingLeads && (
-          <tr>
-            <td colSpan="7" className="px-6 py-12 text-center text-slate-400 font-medium">
-              No leads found in pipeline. Click "Register Lead" to add one.
-            </td>
-          </tr>
+          <TableEmptyRow
+            colSpan={7}
+            title="No leads found in pipeline"
+            description='Click "Register Lead" to add one or adjust your filters.'
+          />
         )}
       </Table>
 

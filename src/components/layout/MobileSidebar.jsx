@@ -18,7 +18,6 @@ import {
   Receipt,
   Users, 
   Settings,
-  Sparkles,
   MessageSquare,
   Megaphone,
   Wallet,
@@ -75,10 +74,9 @@ export const MobileSidebar = ({ isOpen, onClose }) => {
       onClose={onClose}
       placement="left"
       title={
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-primary-500" />
-          <span className="font-bold text-slate-800 text-sm truncate">{user?.business?.name || 'Workspace'}</span>
-        </div>
+        <span className="font-bold text-slate-800 text-sm truncate block">
+          {user?.business?.name || 'Workspace'}
+        </span>
       }
     >
       <div className="space-y-6">

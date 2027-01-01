@@ -20,7 +20,7 @@ import { formatCurrency } from '../../utils/formatters';
 import { categoryApi } from '../../api/categoryApi';
 import { brandApi } from '../../api/brandApi';
 import { Button } from '../../components/ui/Button';
-import { Table } from '../../components/ui/Table';
+import { Table, TableEmptyRow } from '../../components/ui/Table';
 import { FilterBar } from '../../components/ui/FilterBar';
 import { Badge } from '../../components/ui/Badge';
 import { SearchInput } from '../../components/ui/SearchInput';
@@ -239,11 +239,11 @@ export const ProductList = () => {
           </tr>
         ))}
         {products.length === 0 && !isLoading && (
-          <tr>
-            <td colSpan="7" className="px-6 py-12 text-center text-slate-400 font-medium">
-              No products found in catalog. Click "Add Product" to add one.
-            </td>
-          </tr>
+          <TableEmptyRow
+            colSpan={7}
+            title="No products found in catalog"
+            description='Click "Add Product" to add one or adjust your filters.'
+          />
         )}
       </Table>
 

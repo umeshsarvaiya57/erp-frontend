@@ -8,7 +8,7 @@ import { Card } from '../../components/ui/Card';
 import { FilterBar } from '../../components/ui/FilterBar';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
-import { Table } from '../../components/ui/Table';
+import { Table, TableEmptyRow } from '../../components/ui/Table';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { Select } from '../../components/ui/Select';
 import { Pagination } from '../../components/ui/Pagination';
@@ -278,11 +278,11 @@ export const ExpensesManager = () => {
           </tr>
         ))}
         {expenses.length === 0 && !isLoading && (
-          <tr>
-            <td colSpan="7" className="px-6 py-12 text-center text-slate-400 font-medium">
-              No expenses recorded yet. Click "Add Expense" to log shop rent, salary, bills, or daily costs.
-            </td>
-          </tr>
+          <TableEmptyRow
+            colSpan={7}
+            title="No expenses recorded yet"
+            description='Click "Add Expense" to log shop rent, salary, bills, or daily costs.'
+          />
         )}
       </Table>
 
