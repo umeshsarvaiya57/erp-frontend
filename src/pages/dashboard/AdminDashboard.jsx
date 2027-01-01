@@ -24,6 +24,7 @@ import { Select } from '../../components/ui/Select';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { Avatar } from '../../components/ui/Avatar';
 import { Badge } from '../../components/ui/Badge';
+import { Pagination } from '../../components/ui/Pagination';
 import { useAuth } from '../../hooks/useAuth';
 import { toast } from '../../components/ui/toast/toastService';
 
@@ -41,8 +42,10 @@ export const AdminDashboard = () => {
   const { logout } = useAuth();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const [bizPage, setBizPage] = useState(1);
+  const [logPage, setLogPage] = useState(1);
 
-  // 1. Fetch Global Summary (metrics and audit logs)
+  // 1. Fetch Global Summary (metrics)
   const dashboardQuery = useQuery({
     queryKey: ['admin-dashboard-summary'],
     queryFn: () => businessApi.getAdminDashboard(),
@@ -51,9 +54,14 @@ export const AdminDashboard = () => {
 
   // 2. Fetch Business list (paginated, search)
   const businessesQuery = useQuery({
-    queryKey: ['admin-businesses', search],
-    queryFn: () => businessApi.getAllBusinesses({ search, limit: 100 }),
-    select: (res) => res.data,
+    queryKey: ['admin-businesses', search, bizPage],
+    queryFn: () => businessApi.getAllBusinesses({ search, page: bizPage, limit: 10 }),
+  });
+
+  // 3. Fetch System Audit Logs (paginated)
+  const auditLogsQuery = useQuery({
+    queryKey: ['admin-audit-logs', logPage],
+    queryFn: () => businessApi.getAdminAuditLogs({ page: logPage, limit: 10 }),
   });
 
   // Mutation to create business tenant
@@ -62,6 +70,7 @@ export const AdminDashboard = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-dashboard-summary'] });
       queryClient.invalidateQueries({ queryKey: ['admin-businesses'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-audit-logs'] });
       setIsModalOpen(false);
       toast.success('Business tenant and owner created successfully!');
     },
@@ -76,6 +85,7 @@ export const AdminDashboard = () => {
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['admin-dashboard-summary'] });
       queryClient.invalidateQueries({ queryKey: ['admin-businesses'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-audit-logs'] });
       const statusText = res.data.isActive ? 'activated' : 'deactivated';
       toast.success(`Business tenant ${statusText} successfully.`);
     },
@@ -95,7 +105,10 @@ export const AdminDashboard = () => {
   };
 
   const metrics = dashboardQuery.data || { totalBusinesses: 0, activeBusinesses: 0, totalUsers: 0, recentLogs: [] };
-  const businesses = businessesQuery.data || [];
+  const businesses = businessesQuery.data?.data || [];
+  const businessesPagination = businessesQuery.data?.pagination || { page: 1, limit: 10, total: 0, totalPages: 1 };
+  const auditLogs = auditLogsQuery.data?.data || [];
+  const auditLogsPagination = auditLogsQuery.data?.pagination || { page: 1, limit: 10, total: 0, totalPages: 1 };
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -171,7 +184,10 @@ export const AdminDashboard = () => {
               <SearchInput
                 placeholder="Search business..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setBizPage(1);
+                }}
                 className="w-full sm:w-64"
               />
               <Button
@@ -230,6 +246,13 @@ export const AdminDashboard = () => {
               />
             )}
           </Table>
+          <Pagination
+            page={bizPage}
+            totalPages={businessesPagination.totalPages || 1}
+            onPageChange={(p) => setBizPage(p)}
+            limit={10}
+            total={businessesPagination.total || 0}
+          />
         </div>
 
         {/* System Activity audit log */}
@@ -240,9 +263,9 @@ export const AdminDashboard = () => {
           </div>
           <Table
             headers={['Actor', 'Module', 'Action', 'Entity ID', 'Recorded At']}
-            loading={dashboardQuery.isLoading}
+            loading={auditLogsQuery.isLoading}
           >
-            {metrics.recentLogs.map((log) => (
+            {auditLogs.map((log) => (
               <tr key={log._id} className="hover:bg-slate-50/50">
                 <td className="px-6 py-4 whitespace-nowrap font-semibold text-slate-950">
                   {log.userId?.name || 'Unknown'}
@@ -264,7 +287,7 @@ export const AdminDashboard = () => {
                 </td>
               </tr>
             ))}
-            {metrics.recentLogs.length === 0 && !dashboardQuery.isLoading && (
+            {auditLogs.length === 0 && !auditLogsQuery.isLoading && (
               <TableEmptyRow
                 colSpan={5}
                 title="No audit logs recorded yet"
@@ -273,6 +296,13 @@ export const AdminDashboard = () => {
               />
             )}
           </Table>
+          <Pagination
+            page={logPage}
+            totalPages={auditLogsPagination.totalPages || 1}
+            onPageChange={(p) => setLogPage(p)}
+            limit={10}
+            total={auditLogsPagination.total || 0}
+          />
         </div>
       </main>
 

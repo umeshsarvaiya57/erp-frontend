@@ -10,6 +10,7 @@ import { Select } from '../../components/ui/Select';
 import { TextField } from '../../components/ui/TextField';
 import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
+import { Pagination } from '../../components/ui/Pagination';
 import { toast } from '../../components/ui/toast/toastService';
 
 const inviteValidationSchema = Yup.object().shape({
@@ -23,8 +24,11 @@ const inviteValidationSchema = Yup.object().shape({
 export const EmployeesManager = () => {
   const { user: currentUser } = useAuth();
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [page, setPage] = useState(1);
 
-  const { employees, isLoading, createEmployee, isCreating, updateEmployee } = useEmployees();
+  const { employees, pagination, isLoading, createEmployee, isCreating, updateEmployee } = useEmployees({
+    params: { page, limit: 10 },
+  });
 
   const currentUserId = currentUser?._id || currentUser?.userId || currentUser?.id;
 
@@ -146,6 +150,14 @@ export const EmployeesManager = () => {
           );
         })}
       </Table>
+
+      <Pagination
+        page={page}
+        totalPages={pagination?.totalPages || 1}
+        onPageChange={(p) => setPage(p)}
+        limit={10}
+        total={pagination?.total || 0}
+      />
 
       <Modal
         isOpen={isInviteModalOpen}

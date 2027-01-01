@@ -10,6 +10,7 @@ import { PageContentSkeleton } from '../../components/ui/Skeleton';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { TableEmptyRow } from '../../components/ui/Table';
+import { Pagination } from '../../components/ui/Pagination';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -18,6 +19,8 @@ export const BusinessReports = () => {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [daybookDate, setDaybookDate] = useState(todayIso());
+  const [daybookPage, setDaybookPage] = useState(1);
+  const [hsnPage, setHsnPage] = useState(1);
 
   const { financialReport, isLoading } = useReports({
     ...(startDate ? { startDate } : {}),
@@ -84,6 +87,15 @@ export const BusinessReports = () => {
 
   const daybook = daybookRes?.data || { entries: [], summary: { totalIn: 0, totalOut: 0, netCashFlow: 0, byMethod: {} } };
   const netProfit = profitSummary?.netProfit ?? ((profitSummary?.grossProfit || 0) - (expensesSummary?.totalExpenses || 0));
+  const REPORT_PAGE_SIZE = 10;
+  const daybookEntries = daybook.entries || [];
+  const daybookTotalPages = Math.max(1, Math.ceil(daybookEntries.length / REPORT_PAGE_SIZE));
+  const safeDaybookPage = Math.min(daybookPage, daybookTotalPages);
+  const pagedDaybookEntries = daybookEntries.slice((safeDaybookPage - 1) * REPORT_PAGE_SIZE, safeDaybookPage * REPORT_PAGE_SIZE);
+  const hsnEntries = gstr1Res?.data?.hsnSummary || [];
+  const hsnTotalPages = Math.max(1, Math.ceil(hsnEntries.length / REPORT_PAGE_SIZE));
+  const safeHsnPage = Math.min(hsnPage, hsnTotalPages);
+  const pagedHsnEntries = hsnEntries.slice((safeHsnPage - 1) * REPORT_PAGE_SIZE, safeHsnPage * REPORT_PAGE_SIZE);
 
   return (
     <div className="space-y-6">
@@ -313,7 +325,10 @@ export const BusinessReports = () => {
             <input
               type="date"
               value={daybookDate}
-              onChange={(e) => setDaybookDate(e.target.value)}
+              onChange={(e) => {
+                setDaybookDate(e.target.value);
+                setDaybookPage(1);
+              }}
               className="h-9 w-full sm:w-auto px-2.5 text-[13px] text-slate-700 bg-white border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
               aria-label="Daybook date"
             />
@@ -386,7 +401,7 @@ export const BusinessReports = () => {
                   {isDaybookLoading && (
                     <tr><td colSpan="7" className="py-10 text-center text-slate-400">Loading daybook...</td></tr>
                   )}
-                  {!isDaybookLoading && (daybook.entries || []).map((e) => (
+                  {!isDaybookLoading && pagedDaybookEntries.map((e) => (
                     <tr key={e.id} className="hover:bg-slate-50">
                       <td className="py-3 px-6 text-slate-500 whitespace-nowrap">
                         {new Date(e.time).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
@@ -408,7 +423,7 @@ export const BusinessReports = () => {
                       </td>
                     </tr>
                   ))}
-                  {!isDaybookLoading && (daybook.entries || []).length === 0 && (
+                  {!isDaybookLoading && daybookEntries.length === 0 && (
                     <TableEmptyRow
                     colSpan={7}
                     title={`No transactions recorded on ${daybookDate}`}
@@ -419,6 +434,14 @@ export const BusinessReports = () => {
                 </tbody>
               </table>
             </div>
+            <Pagination
+              page={safeDaybookPage}
+              totalPages={daybookTotalPages}
+              onPageChange={(p) => setDaybookPage(p)}
+              limit={REPORT_PAGE_SIZE}
+              total={daybookEntries.length}
+              className="rounded-none rounded-b-2xl border-0 border-t border-slate-100 shadow-none"
+            />
           </Card>
         </div>
       )}
@@ -430,7 +453,10 @@ export const BusinessReports = () => {
               <input
                 type="date"
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
+                onChange={(e) => {
+                  setStartDate(e.target.value);
+                  setHsnPage(1);
+                }}
                 className="h-9 flex-1 sm:flex-none min-w-[130px] px-2.5 text-[13px] text-slate-700 bg-white border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
                 aria-label="GSTR-1 start date"
               />
@@ -438,7 +464,10 @@ export const BusinessReports = () => {
               <input
                 type="date"
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
+                onChange={(e) => {
+                  setEndDate(e.target.value);
+                  setHsnPage(1);
+                }}
                 className="h-9 flex-1 sm:flex-none min-w-[130px] px-2.5 text-[13px] text-slate-700 bg-white border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
                 aria-label="GSTR-1 end date"
               />
@@ -491,7 +520,7 @@ export const BusinessReports = () => {
                   {isGstr1Loading && (
                     <tr><td colSpan="8" className="py-8 text-center text-slate-400">Loading GSTR-1 HSN summary...</td></tr>
                   )}
-                  {!isGstr1Loading && (gstr1Res?.data?.hsnSummary || []).map((h, i) => (
+                  {!isGstr1Loading && pagedHsnEntries.map((h, i) => (
                     <tr key={`${h.hsnCode}-${h.gstRate}-${i}`} className="hover:bg-slate-50">
                       <td className="py-3 px-6 font-bold text-slate-900">{h.hsnCode}</td>
                       <td className="py-3 px-3 text-right text-slate-600">{h.gstRate}%</td>
@@ -503,7 +532,7 @@ export const BusinessReports = () => {
                       <td className="py-3 px-6 text-right font-bold text-slate-900">₹ {formatCurrency(h.totalValue)}</td>
                     </tr>
                   ))}
-                  {!isGstr1Loading && (gstr1Res?.data?.hsnSummary || []).length === 0 && (
+                  {!isGstr1Loading && hsnEntries.length === 0 && (
                     <TableEmptyRow
                     colSpan={8}
                     title="No completed sales in this period"
@@ -514,6 +543,14 @@ export const BusinessReports = () => {
                 </tbody>
               </table>
             </div>
+            <Pagination
+              page={safeHsnPage}
+              totalPages={hsnTotalPages}
+              onPageChange={(p) => setHsnPage(p)}
+              limit={REPORT_PAGE_SIZE}
+              total={hsnEntries.length}
+              className="rounded-none rounded-b-2xl border-0 border-t border-slate-100 shadow-none"
+            />
           </Card>
 
           <Card title="1-Click Data Backups (CSV / Excel)" subtitle="Download clean spreadsheets for accounting or offline backup">

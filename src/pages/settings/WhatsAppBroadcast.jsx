@@ -41,6 +41,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { TextField } from '../../components/ui/TextField';
 import { TableEmptyRow } from '../../components/ui/Table';
+import { Pagination } from '../../components/ui/Pagination';
 import { ActionIconButton } from '../../components/ui/ActionIconButton';
 import { toast } from '../../components/ui/toast/toastService';
 
@@ -197,9 +198,10 @@ export const WhatsAppBroadcast = () => {
   });
 
   // Broadcast history (avoid double-polling when activeCampaign detail is already polling)
+  const [historyPage, setHistoryPage] = useState(1);
   const { data: broadcastsRes, refetch: refetchBroadcasts } = useQuery({
-    queryKey: ['whatsapp-broadcasts'],
-    queryFn: () => whatsappApi.getBroadcasts({ page: 1, limit: 10 }),
+    queryKey: ['whatsapp-broadcasts', historyPage],
+    queryFn: () => whatsappApi.getBroadcasts({ page: historyPage, limit: 10 }),
     refetchInterval: (query) => {
       if (activeCampaignId) return false;
       const list = query.state.data?.data || [];
@@ -209,6 +211,7 @@ export const WhatsAppBroadcast = () => {
   });
 
   const campaigns = broadcastsRes?.data || [];
+  const broadcastsPagination = broadcastsRes?.pagination || { page: 1, limit: 10, total: 0, totalPages: 1 };
   const dailyUsage = broadcastsRes?.dailyUsage || audienceData?.dailyUsage || { sentLast24h: 0, limit: 200, remaining: 200 };
 
   // Detect active running campaign
@@ -1255,6 +1258,14 @@ export const WhatsAppBroadcast = () => {
             </tbody>
           </table>
         </div>
+        <Pagination
+          page={historyPage}
+          totalPages={broadcastsPagination.totalPages || 1}
+          onPageChange={(p) => setHistoryPage(p)}
+          limit={10}
+          total={broadcastsPagination.total || 0}
+          className="rounded-none rounded-b-2xl border-0 border-t border-slate-100 shadow-none"
+        />
       </Card>
 
       {/* Confirm Send Modal */}

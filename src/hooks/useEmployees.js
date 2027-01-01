@@ -4,12 +4,11 @@ import { toast } from '../components/ui/toast/toastService';
 
 export const useEmployees = (options = {}) => {
   const queryClient = useQueryClient();
-  const { enabled = true } = options;
+  const { enabled = true, params } = options;
 
   const employeesQuery = useQuery({
-    queryKey: ['employees'],
-    queryFn: () => employeeApi.getEmployees(),
-    select: (res) => res.data,
+    queryKey: params ? ['employees', params] : ['employees'],
+    queryFn: () => employeeApi.getEmployees(params),
     enabled,
   });
 
@@ -36,7 +35,8 @@ export const useEmployees = (options = {}) => {
   });
 
   return {
-    employees: employeesQuery.data || [],
+    employees: employeesQuery.data?.data || [],
+    pagination: employeesQuery.data?.pagination || { page: 1, limit: 10, total: 0, totalPages: 1 },
     isLoading: employeesQuery.isLoading,
     isError: employeesQuery.isError,
 

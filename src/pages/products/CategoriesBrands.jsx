@@ -10,6 +10,7 @@ import { Button } from '../../components/ui/Button';
 import { Table, TableEmptyRow } from '../../components/ui/Table';
 import { ActionIconButton } from '../../components/ui/ActionIconButton';
 import { TextField } from '../../components/ui/TextField';
+import { Pagination } from '../../components/ui/Pagination';
 import { toast } from '../../components/ui/toast/toastService';
 
 const categorySchema = Yup.object().shape({
@@ -24,18 +25,18 @@ const brandSchema = Yup.object().shape({
 
 export const CategoriesBrands = () => {
   const queryClient = useQueryClient();
+  const [catPage, setCatPage] = useState(1);
+  const [brandPage, setBrandPage] = useState(1);
 
-  // Queries
+  // Queries (paginated)
   const categoriesQuery = useQuery({
-    queryKey: ['categories'],
-    queryFn: () => categoryApi.getCategories(),
-    select: (res) => res.data,
+    queryKey: ['categories', { page: catPage, limit: 10 }],
+    queryFn: () => categoryApi.getCategories({ page: catPage, limit: 10 }),
   });
 
   const brandsQuery = useQuery({
-    queryKey: ['brands'],
-    queryFn: () => brandApi.getBrands(),
-    select: (res) => res.data,
+    queryKey: ['brands', { page: brandPage, limit: 10 }],
+    queryFn: () => brandApi.getBrands({ page: brandPage, limit: 10 }),
   });
 
   // Mutations for Category
@@ -96,8 +97,10 @@ export const CategoriesBrands = () => {
     });
   };
 
-  const categories = categoriesQuery.data || [];
-  const brands = brandsQuery.data || [];
+  const categories = categoriesQuery.data?.data || [];
+  const catPagination = categoriesQuery.data?.pagination || { page: 1, limit: 10, total: 0, totalPages: 1 };
+  const brands = brandsQuery.data?.data || [];
+  const brandPagination = brandsQuery.data?.pagination || { page: 1, limit: 10, total: 0, totalPages: 1 };
 
   return (
     <div className="space-y-6">
@@ -156,7 +159,11 @@ export const CategoriesBrands = () => {
                     loading={deleteCategoryMutation.isPending && deleteCategoryMutation.variables === cat._id}
                     onClick={() => {
                       if (confirm('Are you sure you want to delete this category?')) {
-                        deleteCategoryMutation.mutate(cat._id);
+                        deleteCategoryMutation.mutate(cat._id, {
+                          onSuccess: () => {
+                            if (categories.length === 1 && catPage > 1) setCatPage((p) => p - 1);
+                          },
+                        });
                       }
                     }}
                   />
@@ -172,6 +179,15 @@ export const CategoriesBrands = () => {
               />
             )}
           </Table>
+          <div className="mt-3">
+            <Pagination
+              page={catPage}
+              totalPages={catPagination.totalPages || 1}
+              onPageChange={(p) => setCatPage(p)}
+              limit={10}
+              total={catPagination.total || 0}
+            />
+          </div>
         </Card>
 
         {/* Brands Manager Card */}
@@ -220,7 +236,11 @@ export const CategoriesBrands = () => {
                     loading={deleteBrandMutation.isPending && deleteBrandMutation.variables === br._id}
                     onClick={() => {
                       if (confirm('Are you sure you want to delete this brand?')) {
-                        deleteBrandMutation.mutate(br._id);
+                        deleteBrandMutation.mutate(br._id, {
+                          onSuccess: () => {
+                            if (brands.length === 1 && brandPage > 1) setBrandPage((p) => p - 1);
+                          },
+                        });
                       }
                     }}
                   />
@@ -236,6 +256,15 @@ export const CategoriesBrands = () => {
               />
             )}
           </Table>
+          <div className="mt-3">
+            <Pagination
+              page={brandPage}
+              totalPages={brandPagination.totalPages || 1}
+              onPageChange={(p) => setBrandPage(p)}
+              limit={10}
+              total={brandPagination.total || 0}
+            />
+          </div>
         </Card>
       </div>
     </div>
